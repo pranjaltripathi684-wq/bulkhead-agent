@@ -33,7 +33,7 @@ Most hobby agents give an LLM a shell and hope. This one assumes the model **wil
 | Supply chain | MCP tool descriptions pinned by SHA-256; a changed tool (rug pull) is refused |
 | Control | Kill switch (`agentos stop`), rate limit, scheduled unattended jobs where "ask" means "deny" |
 | Interfaces | CLI, full-screen TUI, web dashboard (localhost, token, CSRF and DNS-rebinding protection), push-to-talk voice |
-| Testing | 210+ tests with fake models; a 34-attack red team; `agentos eval` for the real model on your machine |
+| Testing | 230+ tests with fake models; a 34-attack red team; `agentos eval` for the real model on your machine|
 
 ## Quick start (WSL2 Ubuntu, Ubuntu, Debian or Kali)
 
