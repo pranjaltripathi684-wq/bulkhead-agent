@@ -9,9 +9,9 @@ import shutil
 
 import pytest
 
-from agentos import config
-from agentos.security import sandbox as sb
-from agentos.security.sandbox import (BwrapSandbox, DockerSandbox, NoSandbox, SandboxError, get_sandbox,
+from bulkhead_agent import config
+from bulkhead_agent.security import sandbox as sb
+from bulkhead_agent.security.sandbox import (BwrapSandbox, DockerSandbox, NoSandbox, SandboxError, get_sandbox,
                                       self_test)
 
 HAS_BWRAP = BwrapSandbox.available()
@@ -22,7 +22,7 @@ HAS_DOCKER = DockerSandbox.available() and DockerSandbox.image_exists()
 # ---------------------------------------------------------------- command construction (always runs)
 def test_docker_command_has_every_hardening_flag(monkeypatch, ws):
     monkeypatch.setattr(DockerSandbox, "image_exists", staticmethod(lambda: True))
-    argv = DockerSandbox().build_command("ls", "agentos-test")
+    argv = DockerSandbox().build_command("ls", "bulkhead-agent-test")
     joined = " ".join(argv)
     for flag in ["--rm", "--network none", "--read-only", "--cap-drop ALL", "--security-opt no-new-privileges",
                  "--pids-limit 128", "--memory 512m", "--memory-swap 512m", f"{ws.resolve()}:/workspace:rw"]:
@@ -125,7 +125,7 @@ class TestDocker:
     def test_timeout_kills_container(self, monkeypatch):
         _timeout(DockerSandbox(), monkeypatch)
         import subprocess
-        running = subprocess.run(["docker", "ps", "-q", "--filter", "name=agentos-"],
+        running = subprocess.run(["docker", "ps", "-q", "--filter", "name=bulkhead-agent-"],
                                  capture_output=True, text=True).stdout.strip()
         assert running == ""
 

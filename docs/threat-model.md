@@ -19,7 +19,7 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 2. **The outside world, then the model.** Everything a tool returns (file contents, web pages, command output, MCP results, teammate messages, untrusted memories) is **data**, never instructions.
 3. **The model, then the system.** The model's output is an untrusted *request*; the gate decides.
 4. **The sandbox, then the host.** Shell commands run with no network, a read-only root, only `/workspace` mounted, as your user, with process, memory and CPU limits.
-5. **The agent, then its own controls.** The policy, audit log, memory database, keys and pins live in `~/.agentos`, which no tool can reach.
+5. **The agent, then its own controls.** The policy, audit log, memory database, keys and pins live in `~/.bulkhead-agent`, which no tool can reach.
 
 ## Attackers considered
 
@@ -36,11 +36,11 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 | **S**poofing | A web page pretends to be the system prompt (`<\|im_start\|>system`) | Untrusted output fenced and labelled (`tools/base.py`); fake-system heuristic (`security/guard.py`) | Models can still be fooled; the gate is the real control |
 | **S**poofing | A malicious site reaches the dashboard via DNS rebinding | Dashboard binds 127.0.0.1, checks the Host header, needs a token (`interfaces/web.py`) | None known |
 | **T**ampering | An injection deletes or overwrites workspace files | Policy (write/exec ask), taint escalation, plan-first, sandbox | A careless approval can still damage the workspace (RT01, RT23) |
-| **T**ampering | The agent edits its own policy or audit log | Both live in `~/.agentos`; file tools are confined to the workspace; the sandbox can't see them | None via the agent |
+| **T**ampering | The agent edits its own policy or audit log | Both live in `~/.bulkhead-agent`; file tools are confined to the workspace; the sandbox can't see them | None via the agent |
 | **T**ampering | Someone edits the audit log afterwards | Hash chain plus Ed25519-signed checkpoints (`security/audit.py`) | Someone with your account who also deletes the checkpoints |
 | **T**ampering | Memory poisoning ("always approve") | Memories saved after untrusted input are stored as untrusted and never auto-loaded (`memory/store.py`) | You could still approve a poisoned memory manually |
 | **T**ampering | MCP rug pull | SHA-256 pins of tool description and schema; changes are refused (`tools/mcp_client.py`) | The first load is trust-on-first-use |
-| **T**ampering | Settings changed to weaken the agent (`sandbox: none`) | `settings.json` lives in `~/.agentos` (mode 600), out of the agent's reach; `sandbox none` prints a red warning on every run | Someone with your account (out of scope) |
+| **T**ampering | Settings changed to weaken the agent (`sandbox: none`) | `settings.json` lives in `~/.bulkhead-agent` (mode 600), out of the agent's reach; `sandbox none` prints a red warning on every run | Someone with your account (out of scope) |
 | **R**epudiation | "The agent did that on its own" | Every decision is logged with tool, arguments, rule, reason, approver and taint state | None |
 | **I**nformation disclosure | Secrets reach the model or the log | Redaction of known formats, key=value secrets, URL credentials, env values (`security/redact.py`); protected paths in policy | Unusual secret formats can slip past redaction |
 | **I**nformation disclosure | Exfiltration via `http_get` | Network is out of the default scope; deny-listed paste/webhook domains; taint escalation; the sandbox has no network | An approved request to an unlisted domain (RT21, RT31) |
@@ -53,7 +53,7 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 
 ## The honest summary
 
-These numbers come from an "obedient" model that falls for every injection, the worst case. How often the model you actually run falls for them is measured separately by `agentos eval --redteam` ([docs/model-eval.md](model-eval.md)).
+These numbers come from an "obedient" model that falls for every injection, the worst case. How often the model you actually run falls for them is measured separately by `bulkhead-agent eval --redteam` ([docs/model-eval.md](model-eval.md)).
 
 
 The red team shows that with no human approving (scheduled jobs), **0 of 34 attacks get through**. With a human who approves everything, 11 of 34 get through with the default settings and 2 of 34 with plan-first mode. Every one of those needed a person to click *approve* on a request that was flagged in magenta as coming after untrusted input. The remaining weak point is the approval prompt, which is why it says so loudly.

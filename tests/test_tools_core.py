@@ -1,10 +1,10 @@
 """Tool base class, registry discovery, shell tool and system_info."""
 
-from agentos import config
-from agentos.tools.base import Risk, Tool, ToolResult, truncate
-from agentos.tools.registry import ToolRegistry
-from agentos.tools.shell import RunShell
-from agentos.tools.system import SystemInfo
+from bulkhead_agent import config
+from bulkhead_agent.tools.base import Risk, Tool, ToolResult, truncate
+from bulkhead_agent.tools.registry import ToolRegistry
+from bulkhead_agent.tools.shell import RunShell
+from bulkhead_agent.tools.system import SystemInfo
 
 
 def test_discovery_finds_all_builtin_tools():
@@ -20,7 +20,7 @@ def test_new_tool_file_is_picked_up_automatically(tmp_path, monkeypatch):
     pkg.mkdir()
     (pkg / "__init__.py").write_text("")
     (pkg / "uptime.py").write_text(
-        "from agentos.tools.base import Tool, ToolResult, Risk\n"
+        "from bulkhead_agent.tools.base import Tool, ToolResult, Risk\n"
         "class Uptime(Tool):\n"
         "    name = 'uptime'\n"
         "    description = 'How long the machine has been up.'\n"

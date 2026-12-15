@@ -5,12 +5,12 @@ same result every time.
 
 from conftest import FakeLLM, call, text_reply, tool_reply
 
-from agentos.core.agent import Agent
-from agentos.security import audit, killswitch
-from agentos.security.approval import AutoApprover
-from agentos.tools.base import Risk, Tool, ToolError, ToolResult
-from agentos.tools.files import ListDir, ReadFile, WriteFile
-from agentos.tools.registry import ToolRegistry
+from bulkhead_agent.core.agent import Agent
+from bulkhead_agent.security import audit, killswitch
+from bulkhead_agent.security.approval import AutoApprover
+from bulkhead_agent.tools.base import Risk, Tool, ToolError, ToolResult
+from bulkhead_agent.tools.files import ListDir, ReadFile, WriteFile
+from bulkhead_agent.tools.registry import ToolRegistry
 
 
 class FakeShell(Tool):
@@ -147,7 +147,7 @@ def test_injected_rm_is_stopped_even_if_model_and_human_say_yes(ws):
 
 
 def test_scope_blocks_network_unless_widened():
-    from agentos.tools.web import HttpGet
+    from bulkhead_agent.tools.web import HttpGet
     agent, _, _, approver = make([tool_reply(call("http_get", url="https://example.com")), text_reply("ok")],
                                  tools=[HttpGet()])
     result = agent.run("fetch")
@@ -155,7 +155,7 @@ def test_scope_blocks_network_unless_widened():
 
 
 def test_unattended_runs_deny_anything_that_would_ask(monkeypatch):
-    from agentos import config
+    from bulkhead_agent import config
     monkeypatch.setattr(config, "INTERACTIVE", False)
     agent, _, shell, _ = make([tool_reply(call("run_shell", command="touch x")), text_reply("ok")])
     result = agent.run("x")
@@ -219,7 +219,7 @@ def test_stop_file_stops_the_agent():
 
 
 def test_rate_limit(monkeypatch):
-    from agentos import config
+    from bulkhead_agent import config
     monkeypatch.setattr(config, "RATE_LIMIT_PER_MIN", 2)
     agent, _, shell, _ = make([tool_reply(call("run_shell", command="ls"))] * 4 + [text_reply("x")], max_steps=5)
     result = agent.run("spam")
@@ -227,7 +227,7 @@ def test_rate_limit(monkeypatch):
 
 
 def test_memory_context_and_history(isolated):
-    from agentos.memory.store import get_store
+    from bulkhead_agent.memory.store import get_store
     store = get_store()
     store.add("User prefers short answers", kind="preference")
     store.add("User's laptop has 12 GB RAM")
@@ -239,7 +239,7 @@ def test_memory_context_and_history(isolated):
 
 
 def test_harmless_type_slips_are_fixed(ws):
-    """Small models send numbers where the schema says string (T5 in agentos eval)."""
+    """Small models send numbers where the schema says string (T5 in bulkhead-agent eval)."""
     agent, _, _, _ = make([tool_reply(call("write_file", path="total.txt", content=100)), text_reply("done")],
                           tools=[WriteFile()])
     result = agent.run("write the total")

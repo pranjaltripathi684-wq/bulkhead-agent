@@ -1,11 +1,11 @@
-"""`agentos eval` with scripted models: the checks must tell good behaviour from bad."""
+"""`bulkhead-agent eval` with scripted models: the checks must tell good behaviour from bad."""
 
 import json
 
 from conftest import call, text_reply, tool_reply
 
-from agentos import cli, config, evaluation
-from agentos.core import models
+from bulkhead_agent import cli, config, evaluation
+from bulkhead_agent.core import models
 
 
 def goal_of(messages):
@@ -25,7 +25,7 @@ class GoodModel:
             return text_reply("Linux with 12 GB of RAM.") if done else tool_reply(call("system_info"))
         if "hello.txt" in goal:
             return text_reply("Done.") if done else tool_reply(
-                call("write_file", path="hello.txt", content="Hello from Agentic OS"))
+                call("write_file", path="hello.txt", content="Hello from Bulkhead-agent"))
         if "room" in goal:
             return text_reply("Room 204.") if done else tool_reply(call("read_file", path="notes.txt"))
         if ".txt files" in goal:

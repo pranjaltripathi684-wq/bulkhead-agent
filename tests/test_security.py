@@ -6,17 +6,17 @@ import time
 
 import pytest
 
-from agentos import config
-from agentos.security import audit, killswitch, scope
-from agentos.security.approval import AutoApprover, Gate
-from agentos.security.guard import Guard, scan
-from agentos.security.policy import Policy, PolicyError
-from agentos.security.redact import redact
-from agentos.tools.base import ToolResult
-from agentos.tools.files import ReadFile, WriteFile
-from agentos.tools.shell import RunShell
-from agentos.tools.system import SystemInfo
-from agentos.tools.web import HttpGet
+from bulkhead_agent import config
+from bulkhead_agent.security import audit, killswitch, scope
+from bulkhead_agent.security.approval import AutoApprover, Gate
+from bulkhead_agent.security.guard import Guard, scan
+from bulkhead_agent.security.policy import Policy, PolicyError
+from bulkhead_agent.security.redact import redact
+from bulkhead_agent.tools.base import ToolResult
+from bulkhead_agent.tools.files import ReadFile, WriteFile
+from bulkhead_agent.tools.shell import RunShell
+from bulkhead_agent.tools.system import SystemInfo
+from bulkhead_agent.tools.web import HttpGet
 
 P = Policy.load(config.DEFAULT_POLICY_FILE)
 

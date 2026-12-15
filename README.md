@@ -1,6 +1,6 @@
-# BulkHead Agent
+# Bulkhead-agent
 
-[![CI](https://github.com/pranjaltripathi684-wq/agentic-os/actions/workflows/ci.yml/badge.svg)](https://github.com/pranjaltripathi684-wq/agentic-os/actions/workflows/ci.yml)
+[![CI](https://github.com/pranjaltripathi684-wq/bulkhead-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/pranjaltripathi684-wq/bulkhead-agent/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Local LLM](https://img.shields.io/badge/LLM-local%20via%20Ollama-black)
@@ -13,25 +13,25 @@ Most hobby agents give an LLM a shell and hope. This one assumes the model **wil
 
 > 34 attacks against a model that obeys every injected instruction. Unattended, the full defences stop **all 34**. Even with a human who approves everything, plan-first mode lets only 2 through.
 >
-> How the real model does on my laptop (tasks, safety checks, speed, real-model red team): [docs/model-eval.md](docs/model-eval.md), produced by `agentos eval`.
+> How the real model does on my laptop (tasks, safety checks, speed, real-model red team): [docs/model-eval.md](docs/model-eval.md), produced by `bulkhead-agent eval`.
 
 ## Features
 
 | Area | What you get |
 | --- | --- |
 | Agent | Local LLM via Ollama, tool calling, step limit, context compaction, reasoning stripped from answers |
-| Models | `bulkhead model`: list, switch (saved), download, and benchmark models; checks the model really runs on your GPU |
-| Tools | `read_file` `write_file` `list_dir` `search_files` `system_info` `http_get` `run_shell` `remember` `recall`, plus any MCP server; drop a file in `agentos/tools/` to add one |
-| Sandbox | bubblewrap or Docker: only the workspace visible, no network, read-only root, not root, no env secrets, process/memory/CPU limits. `agentos selftest` proves it |
+| Models | `bulkhead-agent model`: list, switch (saved), download, and benchmark models; checks the model really runs on your GPU |
+| Tools | `read_file` `write_file` `list_dir` `search_files` `system_info` `http_get` `run_shell` `remember` `recall`, plus any MCP server; drop a file in `bulkhead_agent/tools/` to add one |
+| Sandbox | bubblewrap or Docker: only the workspace visible, no network, read-only root, not root, no env secrets, process/memory/CPU limits. `bulkhead-agent selftest` proves it |
 | Policy engine | YAML rules: allow / ask / deny per risk, tool, path, domain and shell pattern; deny by default; every decision explained |
 | Task scope | Signed, expiring capability tokens (read / write / network / exec); in plan-first mode the scope shrinks to what the plan needs; widening needs you |
 | Injection defences | Untrusted output fenced, taint escalation, heuristics (incl. base64 and zero-width text), dual-LLM quarantine, plan-first mode |
 | Secrets | Redaction of API keys, tokens, private keys, URL credentials and env values before the model or the log sees them |
-| Audit | Hash-chained JSONL log, Ed25519-signed checkpoints, `bulkhead audit verify` names the first tampered entry |
+| Audit | Hash-chained JSONL log, Ed25519-signed checkpoints, `bulkhead-agent audit verify` names the first tampered entry |
 | Memory | SQLite + full-text search (+ optional embeddings); memories saved after untrusted input are stored as untrusted |
 | Multi-agent | Supervisor, then Researcher (no shell), Operator (no web) and Reviewer (read-only); teammate output is untrusted |
 | Supply chain | MCP tool descriptions pinned by SHA-256; a changed tool (rug pull) is refused |
-| Control | Kill switch (`bulkhead stop`), rate limit, scheduled unattended jobs where "ask" means "deny" |
+| Control | Kill switch (`bulkhead-agent stop`), rate limit, scheduled unattended jobs where "ask" means "deny" |
 | Interfaces | CLI, full-screen TUI, web dashboard (localhost, token, CSRF and DNS-rebinding protection), push-to-talk voice |
 | Testing | 230+ tests with fake models; a 34-attack red team; `bulkhead-agent eval` for the real model on your machine|
 
@@ -55,19 +55,19 @@ The default is `qwen3:4b-instruct-2507-q4_K_M`: about 2.5 GB, fits a 4 GB laptop
 
 ```bash
 bulkhead-agent model                       # what's downloaded, where it runs, recommended alternatives
-bulkhead-agent model use qwen3:1.7b        # switch (downloads it first); saved in ~/.agentos/settings.json
+bulkhead-agent model use qwen3:1.7b        # switch (downloads it first); saved in ~/.bulkhead-agent/settings.json
 bulkhead-agent model bench                 # one real tool-call round trip: GPU or CPU, seconds per step, right tool?
 bulkhead-agent model tune                  # small GPU? finds the context/batch size that fits fully, and saves it
 ```
 
-The model must support tool calling (the "tools" tag on [ollama.com/library](https://ollama.com/library)); `agentos model use` refuses models that don't.
+The model must support tool calling (the "tools" tag on [ollama.com/library](https://ollama.com/library)); `bulkhead-agent model use` refuses models that don't.
 
 ### Speed and the GPU
 
 `bulkhead-agent init` and `bulkhead-agent model bench` show where the model runs: `100% GPU`, `CPU only`, or a split.
 
-- **CPU only, but you have an NVIDIA GPU (WSL2):** the driver comes from Windows. Check `nvidia-smi` works inside WSL; if it doesn't, update the NVIDIA driver in Windows. Then update Ollama (`curl -fsSL https://ollama.com/install.sh | sh`) so it picks up CUDA, restart `ollama serve`, and run `agentos model bench` again.
-- **A split like `80% GPU / 20% CPU`:** the model plus its working memory doesn't quite fit in VRAM (common on 4 GB laptop GPUs, where Windows and other apps keep some VRAM). Run `agentos model tune`: it measures what other programs use, then tries smaller batch and context sizes, best first, and saves the first one that fits entirely on the GPU. The batch size matters more than you'd expect: with Qwen's 150k-word vocabulary, Ollama's working buffer at the default batch of 512 can take a few hundred MB. Closing GPU-hungry apps (games, a browser playing video) also frees VRAM.
+- **CPU only, but you have an NVIDIA GPU (WSL2):** the driver comes from Windows. Check `nvidia-smi` works inside WSL; if it doesn't, update the NVIDIA driver in Windows. Then update Ollama (`curl -fsSL https://ollama.com/install.sh | sh`) so it picks up CUDA, restart `ollama serve`, and run `bulkhead-agent model bench` again.
+- **A split like `80% GPU / 20% CPU`:** the model plus its working memory doesn't quite fit in VRAM (common on 4 GB laptop GPUs, where Windows and other apps keep some VRAM). Run `bulkhead-agent model tune`: it measures what other programs use, then tries smaller batch and context sizes, best first, and saves the first one that fits entirely on the GPU. The batch size matters more than you'd expect: with Qwen's 150k-word vocabulary, Ollama's working buffer at the default batch of 512 can take a few hundred MB. Closing GPU-hungry apps (games, a browser playing video) also frees VRAM.
 - **No GPU:** it works, just slower. `qwen3:1.7b` is the lightest model that still drives the agent.
 
 ## Commands
@@ -89,12 +89,12 @@ The model must support tool calling (the "tools" tag on [ollama.com/library](htt
 | `bulkhead-agent policy show / check / edit` | Inspect or customise the rules; `check` tests a call without running it |
 | `bulkhead-agent memory list / add / search / forget` | Long-term memory |
 | `bulkhead-agent history [task]` | Past tasks, or every step of one |
-| `bulkhead-agent schedule add / list / remove`, `agentos daemon` | Unattended jobs, e.g. `--every daily@09:00` |
+| `bulkhead-agent schedule add / list / remove`, `bulkhead-agent daemon` | Unattended jobs, e.g. `--every daily@09:00` |
 | `bulkhead-agent mcp list / pin` | MCP servers and pinned tool fingerprints |
 | `bulkhead-agent redteam [--model ollama]` | Attack yourself and regenerate `docs/redteam-report.md` |
 | `bulkhead-agent tools` | Tools, their risk and the policy default |
 
-Settings come from an environment variable (`AGENTOS_MODEL=...`) first, then `~/.agentos/settings.json`, then the defaults in `agentos/config.py`. `python main.py ...` works the same as `agentos ...` without installing.
+Settings come from an environment variable (`BULKHEAD_AGENT_MODEL=...`) first, then `~/.bulkhead-agent/settings.json`, then the defaults in `bulkhead_agent/config.py`. `python main.py ...` works the same as `bulkhead-agent ...` without installing.
 
 ## How a tool call is decided
 

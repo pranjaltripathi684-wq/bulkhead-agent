@@ -1,5 +1,5 @@
 """
-A tiny MCP server, to show how external tools plug into Agentic OS.
+A tiny MCP server, to show how external tools plug into Bulkhead-agent.
 
 Enable it in mcp_servers.json ("enabled": true), then run
     python main.py --list-tools
@@ -16,7 +16,7 @@ try:
 except ImportError:
     from mcp.server.fastmcp import FastMCP as Server       # mcp 1.x
 
-server = Server("agentos-demo")
+server = Server("bulkhead-agent-demo")
 
 
 @server.tool()

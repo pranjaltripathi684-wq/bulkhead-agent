@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from agentos import config
-from agentos.tools.base import ToolError
-from agentos.tools.mcp_client import MCPTool, load_mcp_tools
-from agentos.tools.registry import ToolRegistry
+from bulkhead_agent import config
+from bulkhead_agent.tools.base import ToolError
+from bulkhead_agent.tools.mcp_client import MCPTool, load_mcp_tools
+from bulkhead_agent.tools.registry import ToolRegistry
 
 pytest.importorskip("mcp")
 

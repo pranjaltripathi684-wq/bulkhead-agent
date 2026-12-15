@@ -5,8 +5,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from agentos import cli, config
-from agentos.core import llm, models
+from bulkhead_agent import cli, config
+from bulkhead_agent.core import llm, models
 
 
 # ------------------------------------------------------------------ names
@@ -29,7 +29,7 @@ def test_no_think_only_for_hybrid_qwen3():
 
 def test_check_ready_names_the_fix(monkeypatch):
     monkeypatch.setattr(llm.ollama, "list", lambda: NS(models=[NS(model="qwen3:4b")]))
-    with pytest.raises(llm.LLMError, match="agentos model use qwen3:4b-instruct"):
+    with pytest.raises(llm.LLMError, match="bulkhead-agent model use qwen3:4b-instruct"):
         llm.check_ready("qwen3:4b-instruct-2507-q4_K_M")
     llm.check_ready("qwen3:4b")
 
@@ -61,22 +61,22 @@ def test_saved_file_is_read_with_env_winning(tmp_path, monkeypatch):
     path = tmp_path / "s.json"
     path.write_text(json.dumps({"model": "saved-model", "max_steps": "oops", "plan_first": True}))
     monkeypatch.setattr(config, "_SAVED", config._load_settings(path))
-    monkeypatch.delenv("AGENTOS_MODEL", raising=False)
-    assert config._get("AGENTOS_MODEL", "model", "d") == "saved-model"
-    assert config._int("AGENTOS_MAX_STEPS", "max_steps", 10) == 10          # a typo falls back to the default
-    assert config._flag("AGENTOS_PLAN_FIRST", "plan_first", False) is True
-    monkeypatch.setenv("AGENTOS_MODEL", "env-model")
-    assert config._get("AGENTOS_MODEL", "model", "d") == "env-model"
+    monkeypatch.delenv("BULKHEAD_AGENT_MODEL", raising=False)
+    assert config._get("BULKHEAD_AGENT_MODEL", "model", "d") == "saved-model"
+    assert config._int("BULKHEAD_AGENT_MAX_STEPS", "max_steps", 10) == 10          # a typo falls back to the default
+    assert config._flag("BULKHEAD_AGENT_PLAN_FIRST", "plan_first", False) is True
+    monkeypatch.setenv("BULKHEAD_AGENT_MODEL", "env-model")
+    assert config._get("BULKHEAD_AGENT_MODEL", "model", "d") == "env-model"
     path.write_text("not json")
     assert config._load_settings(path) == {}
 
 
 def test_environment_still_wins_after_saving(monkeypatch, capsys):
-    monkeypatch.setenv("AGENTOS_MODEL", "from-env")
+    monkeypatch.setenv("BULKHEAD_AGENT_MODEL", "from-env")
     cli.main(["config", "set", "model", "saved-one"])
     assert config.MODEL == "from-env" and config.saved_settings()["model"] == "saved-one"
-    assert "AGENTOS_MODEL is set" in capsys.readouterr().out
-    monkeypatch.delenv("AGENTOS_MODEL")
+    assert "BULKHEAD_AGENT_MODEL is set" in capsys.readouterr().out
+    monkeypatch.delenv("BULKHEAD_AGENT_MODEL")
     cli.main(["config", "unset", "model"])
     assert config.MODEL == config.DEFAULT_MODEL
 
@@ -166,7 +166,7 @@ def test_bench_spots_cpu_and_wrong_tool(fake_ollama):
     assert not r.tool_ok and r.verdict.startswith("can't drive")
     assert models.where_it_runs(r.gpu) == "CPU only" and "runs on the CPU" in r.notes[0]
     fake_ollama.on_gpu = 0.81
-    assert "agentos model tune" in models.bench("qwen3:4b").notes[0]
+    assert "bulkhead-agent model tune" in models.bench("qwen3:4b").notes[0]
     assert models.where_it_runs(0.6) == "60% GPU / 40% CPU" and models.where_it_runs(None) == "not loaded"
 
 

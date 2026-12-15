@@ -2,8 +2,8 @@ import os
 
 import pytest
 
-from agentos.tools.base import ToolError
-from agentos.tools.files import ListDir, ReadFile, SearchFiles, WriteFile, resolve_in_workspace
+from bulkhead_agent.tools.base import ToolError
+from bulkhead_agent.tools.files import ListDir, ReadFile, SearchFiles, WriteFile, resolve_in_workspace
 
 
 def test_write_then_read(ws):

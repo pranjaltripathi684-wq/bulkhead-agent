@@ -1,5 +1,5 @@
-from agentos import config
-from agentos.core.llm import _with_no_think, clean_content
+from bulkhead_agent import config
+from bulkhead_agent.core.llm import _with_no_think, clean_content
 
 
 def test_reasoning_is_removed():
@@ -24,7 +24,7 @@ def test_dropped_connection_becomes_llm_error(monkeypatch):
     import httpx
     import pytest
 
-    from agentos.core import llm
+    from bulkhead_agent.core import llm
 
     def boom(**kwargs):
         raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
@@ -38,7 +38,7 @@ def test_model_without_thinking_mode_is_retried_without_the_flag(monkeypatch):
 
     import ollama
 
-    from agentos.core import llm
+    from bulkhead_agent.core import llm
     calls = []
 
     def fake_chat(**kwargs):
