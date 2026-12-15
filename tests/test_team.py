@@ -5,13 +5,13 @@ from datetime import datetime, timedelta
 import pytest
 from conftest import FakeLLM, call, text_reply, tool_reply
 
-from agentos import config
-from agentos.agents import scheduler
-from agentos.agents.roles import ROLES, registry_for
-from agentos.agents.team import Team, parse_plan
-from agentos.core.agent import Agent
-from agentos.security.approval import AutoApprover
-from agentos.tools.registry import ToolRegistry
+from bulkhead_agent import config
+from bulkhead_agent.agents import scheduler
+from bulkhead_agent.agents.roles import ROLES, registry_for
+from bulkhead_agent.agents.team import Team, parse_plan
+from bulkhead_agent.core.agent import Agent
+from bulkhead_agent.security.approval import AutoApprover
+from bulkhead_agent.tools.registry import ToolRegistry
 
 FULL = ToolRegistry.discover(include_mcp=False)
 

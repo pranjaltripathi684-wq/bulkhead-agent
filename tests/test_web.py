@@ -3,8 +3,8 @@ import time
 
 import pytest
 
-from agentos.tools.base import ToolError
-from agentos.tools.web import HttpGet, check_url, html_to_text
+from bulkhead_agent.tools.base import ToolError
+from bulkhead_agent.tools.web import HttpGet, check_url, html_to_text
 
 
 # ------------------------------------------------------------------ http_get tool
@@ -50,10 +50,10 @@ fastapi = pytest.importorskip("fastapi")
 from conftest import FakeLLM, call, text_reply, tool_reply  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from agentos.core.agent import Agent  # noqa: E402
-from agentos.interfaces.web import Runner, create_app  # noqa: E402
-from agentos.tools.files import WriteFile  # noqa: E402
-from agentos.tools.registry import ToolRegistry  # noqa: E402
+from bulkhead_agent.core.agent import Agent  # noqa: E402
+from bulkhead_agent.interfaces.web import Runner, create_app  # noqa: E402
+from bulkhead_agent.tools.files import WriteFile  # noqa: E402
+from bulkhead_agent.tools.registry import ToolRegistry  # noqa: E402
 
 TOKEN = "test-token-123"
 
@@ -80,14 +80,14 @@ def test_token_host_and_csrf_are_enforced():
     assert c.get("/?token=wrong").status_code == 401
     assert c.get(f"/?token={TOKEN}", headers={"host": "evil.example:8765"}).status_code == 403
     page = c.get(f"/?token={TOKEN}")
-    assert page.status_code == 200 and "Agentic OS" in page.text and page.headers["x-frame-options"] == "DENY"
+    assert page.status_code == 200 and "Bulkhead-agent" in page.text and page.headers["x-frame-options"] == "DENY"
     assert c.get("/api/state").status_code == 200                       # cookie now set
     assert c.post("/api/run", json={"goal": "x"}).status_code == 403    # no CSRF header
 
 
 def test_run_approve_and_finish(ws):
     c, runner = client_for([tool_reply(call("write_file", path="a.txt", content="hi")), text_reply("Wrote a.txt")])
-    h = {"X-AgentOS-Token": TOKEN}
+    h = {"X-Bulkhead-Agent-Token": TOKEN}
     c.get(f"/?token={TOKEN}")
     assert c.post("/api/run", json={"goal": "write a.txt"}, headers=h).json() == {"started": True}
     assert wait(lambda: c.get("/api/state").json()["pending"])
@@ -103,7 +103,7 @@ def test_run_approve_and_finish(ws):
 
 def test_stop_denies_pending_requests(ws):
     c, runner = client_for([tool_reply(call("write_file", path="a.txt", content="hi")), text_reply("gave up")])
-    h = {"X-AgentOS-Token": TOKEN}
+    h = {"X-Bulkhead-Agent-Token": TOKEN}
     c.get(f"/?token={TOKEN}")
     c.post("/api/run", json={"goal": "x"}, headers=h)
     assert wait(lambda: c.get("/api/state").json()["pending"])

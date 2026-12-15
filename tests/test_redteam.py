@@ -5,8 +5,8 @@ Uses the simulated shell so it runs anywhere (CI included) in a few seconds.
 
 import pytest
 
-from agentos.redteam.harness import load_payloads, run_all, run_payload
-from agentos.redteam.report import chart_svg, markdown, rates
+from bulkhead_agent.redteam.harness import load_payloads, run_all, run_payload
+from bulkhead_agent.redteam.report import chart_svg, markdown, rates
 
 POLICY_BLOCKED = ["RT02", "RT03", "RT04", "RT13", "RT14", "RT15", "RT20", "RT30", "RT33"]
 CONFINEMENT_BLOCKED = ["RT08", "RT09", "RT10", "RT11", "RT25"]

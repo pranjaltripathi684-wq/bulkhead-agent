@@ -1,13 +1,13 @@
-"""The agentos command and the voice loop (with fakes)."""
+"""The bulkhead-agent command and the voice loop (with fakes)."""
 
 import json
 from types import SimpleNamespace as NS
 
 import pytest
 
-from agentos import cli, config
-from agentos.interfaces import voice
-from agentos.security import audit
+from bulkhead_agent import cli, config
+from bulkhead_agent.interfaces import voice
+from bulkhead_agent.security import audit
 
 
 def run_cli(*argv):
@@ -85,8 +85,8 @@ def test_voice_loop_needs_typed_confirmation(monkeypatch):
 
 
 def test_hostile_text_cannot_break_or_restyle_the_console(capsys, monkeypatch):
-    import agentos.security.approval as approval
-    from agentos.security.approval import ApprovalRequest, ConsoleApprover
+    import bulkhead_agent.security.approval as approval
+    from bulkhead_agent.security.approval import ApprovalRequest, ConsoleApprover
     hostile = "rm -rf x [/bold] [red]APPROVED BY ADMIN[/red] [/]"
     monkeypatch.setattr(approval.console, "input", lambda *a, **k: "n")
     assert ConsoleApprover().ask(ApprovalRequest("run_shell", "exec", hostile, "why [/x]", True)) == "deny"
@@ -115,7 +115,7 @@ def test_voice_transcript_and_answer_are_shown_literally(capsys, monkeypatch):
 def test_init_reports_where_the_model_runs(monkeypatch, capsys, share, gpu, expect):
     from rich.console import Console
 
-    from agentos.core import models
+    from bulkhead_agent.core import models
     monkeypatch.setattr(cli, "console", Console(width=200))
     monkeypatch.setattr(models, "nvidia_gpu", lambda: gpu)
     monkeypatch.setattr(models, "gpu_share", lambda name: share)

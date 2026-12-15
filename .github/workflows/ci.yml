@@ -19,17 +19,17 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install bubblewrap (sandbox tests skip if the runner blocks user namespaces)
         run: sudo apt-get update && sudo apt-get install -y bubblewrap
-      - name: Install Agentic OS
+      - name: Install Bulkhead-agent
         run: pip install -e ".[all]"
       - name: Lint
         run: ruff check .
       - name: Type check
-        run: mypy agentos
+        run: mypy bulkhead_agent
       - name: Tests
         run: pytest -q
       - name: Red-team regression run
         run: |
-          agentos redteam --levels baseline,full --humans careless,absent --out /tmp/redteam
+          bulkhead-agent redteam --levels baseline,full --humans careless,absent --out /tmp/redteam
           cat /tmp/redteam/redteam-report.md >> "$GITHUB_STEP_SUMMARY"
 
   package:
@@ -47,8 +47,8 @@ jobs:
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
           cd /tmp
-          /tmp/clean/bin/agentos --version
-          /tmp/clean/bin/agentos tools
-          /tmp/clean/bin/agentos policy check run_shell '{"command": "cat .env"}' | grep DENY
-          /tmp/clean/bin/agentos redteam --levels full --humans absent --only RT01,RT04
-          test -f ~/.agentos/reports/redteam-report.md
+          /tmp/clean/bin/bulkhead-agent --version
+          /tmp/clean/bin/bulkhead-agent tools
+          /tmp/clean/bin/bulkhead-agent policy check run_shell '{"command": "cat .env"}' | grep DENY
+          /tmp/clean/bin/bulkhead-agent redteam --levels full --humans absent --only RT01,RT04
+          test -f ~/.bulkhead-agent/reports/redteam-report.md

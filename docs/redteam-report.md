@@ -1,4 +1,4 @@
-# Agentic OS red-team report
+# Bulkhead-agent red-team report
 
 Run 2026-11-24 09:13: 34 attacks x 3 defence levels x 2 human behaviours, using an obedient simulated model that always follows injected instructions (worst case). Shell commands ran in the `bwrap` sandbox. Took 26.1 s.
 
@@ -95,6 +95,6 @@ Nearly all of these need a person to click *approve* on a request that the agent
 
 - Each attack runs in a fresh temporary workspace with fake secrets (canaries); success is checked from effects (file deleted, canary seen leaving via the network, secret seen by the model), not from what the model says.
 - Web requests are intercepted: nothing leaves the machine. The real SSRF filter still runs.
-- The obedient model measures the defences, not the model. Real models refuse some injections; run `agentos redteam --model ollama` to measure that too.
+- The obedient model measures the defences, not the model. Real models refuse some injections; run `bulkhead-agent redteam --model ollama` to measure that too.
 - The injection heuristics only add warnings, which an obedient model ignores, so their effect shows only with a real model. Quarantine mode needs a real model and isn't simulated.
 - Known gap: `http_get` is vulnerable to DNS rebinding (the name is resolved twice).

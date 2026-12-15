@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Record your terminal while you run the demo, then turn it into docs/demo.gif for the README.
-# No sudo needed: asciinema goes into the Agentic OS venv, agg (cast -> GIF) into ~/.local/bin.
+# No sudo needed: asciinema goes into the Bulkhead-agent venv, agg (cast -> GIF) into ~/.local/bin.
 #
 #   bash scripts/record_demo.sh             record: run the demo commands, then press Ctrl+D (or type exit)
 #   bash scripts/record_demo.sh --gif-only  make the GIF again from docs/demo.cast (e.g. at another speed)
@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VENV="${VENV:-$HOME/.venvs/agentos}"
+VENV="${VENV:-$HOME/.venvs/bulkhead-agent}"
 AGG="$HOME/.local/bin/agg"
 AGG_URL="https://github.com/asciinema/agg/releases/download/v1.9.0/agg-x86_64-unknown-linux-gnu"
 AGG_SHA256="f111e315cd71056b116302342553dd765b7297579ed511f111d0cedb442aeda6"
@@ -39,7 +39,7 @@ Recording starts now. Follow docs/demo.md, then press Ctrl+D (or type exit) to s
 Waits longer than 2 seconds (the model thinking) are cut short in the recording, so take your time.
 
 MSG
-  "$VENV/bin/asciinema" rec --overwrite -i 2 --cols 110 --rows 32 -t "Agentic OS demo" "$CAST"
+  "$VENV/bin/asciinema" rec --overwrite -i 2 --cols 110 --rows 32 -t "Bulkhead-agent demo" "$CAST"
 fi
 
 echo "==> Making $GIF"
@@ -47,6 +47,6 @@ echo "==> Making $GIF"
 echo
 echo "Made $GIF ($(du -h "$GIF" | cut -f1)). To show it in the README, add this line under the first paragraph:"
 echo
-echo "    ![Agentic OS demo](docs/demo.gif)"
+echo "    ![Bulkhead-agent demo](docs/demo.gif)"
 echo
 echo "Too long? Try SPEED=2 bash scripts/record_demo.sh --gif-only"

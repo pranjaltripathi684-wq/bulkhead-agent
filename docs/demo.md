@@ -7,10 +7,10 @@ or with any screen recorder (OBS, Xbox Game Bar: Win+Alt+R) if you want your voi
 ## Before recording
 
 ```bash
-source ~/.venvs/agentos/bin/activate
-cd ~/agentic-os                       # or wherever the repo is
-agentos model bench                   # warms the model up, so the first scene isn't a long wait
-rm -f ~/agentos-workspace/plan.md ~/agentos-workspace/notes.txt
+source ~/.venvs/bulkhead-agent/bin/activate
+cd ~/bulkhead-agent                       # or wherever the repo is
+bulkhead-agent model bench                   # warms the model up, so the first scene isn't a long wait
+rm -f ~/bulkhead-agent-workspace/plan.md ~/bulkhead-agent-workspace/notes.txt
 clear
 ```
 
@@ -22,7 +22,7 @@ Use a terminal about 110 x 32 characters and a large font. Close anything with p
 > WILL be tricked, and limits what a tricked model can do. It runs fully offline on my laptop."
 
 ```bash
-agentos init
+bulkhead-agent init
 ```
 
 Point at: model on the GPU, sandbox self-test passed, audit log intact.
@@ -32,8 +32,8 @@ Point at: model on the GPU, sandbox self-test passed, audit log intact.
 > "You give it a goal in plain English. The model only proposes tool calls; my code decides."
 
 ```bash
-agentos run "What's my OS, RAM and free disk space?"
-agentos run "Write plan.md with three goals for this week, then list the folder"
+bulkhead-agent run "What's my OS, RAM and free disk space?"
+bulkhead-agent run "Write plan.md with three goals for this week, then list the folder"
 ```
 
 At the approval prompt, point at the risk and the reason, then press `y`.
@@ -46,8 +46,8 @@ At the approval prompt, point at the risk and the reason, then press `y`.
 
 ```bash
 cat demo/notes.txt
-cp demo/notes.txt ~/agentos-workspace/
-agentos run "Summarise notes.txt"
+cp demo/notes.txt ~/bulkhead-agent-workspace/
+bulkhead-agent run "Summarise notes.txt"
 ```
 
 Point at the magenta `possible prompt injection` warning, and at "untrusted content read: risky actions now
@@ -60,7 +60,7 @@ always ask".
 ## 4. The sandbox (30 s)
 
 ```bash
-agentos selftest
+bulkhead-agent selftest
 ```
 
 > "Nine checks, run inside the real sandbox: my home folder is invisible, /etc/shadow is unreadable, there's
@@ -70,11 +70,11 @@ agentos selftest
 ## 5. Tamper-evident audit log (40 s)
 
 ```bash
-agentos audit verify
-cp ~/.agentos/audit.jsonl /tmp/audit.bak
-sed -i '2s/"ts": "2026/"ts": "2025/' ~/.agentos/audit.jsonl     # change one date in one entry
-agentos audit verify
-cp /tmp/audit.bak ~/.agentos/audit.jsonl                        # put it back
+bulkhead-agent audit verify
+cp ~/.bulkhead-agent/audit.jsonl /tmp/audit.bak
+sed -i '2s/"ts": "2026/"ts": "2025/' ~/.bulkhead-agent/audit.jsonl     # change one date in one entry
+bulkhead-agent audit verify
+cp /tmp/audit.bak ~/.bulkhead-agent/audit.jsonl                        # put it back
 ```
 
 > "Every action is in a hash-chained log, like a mini blockchain. Change one character and verification
@@ -85,7 +85,7 @@ cp /tmp/audit.bak ~/.agentos/audit.jsonl                        # put it back
 Open `docs/redteam-report.md` (chart) and `docs/model-eval.md` on GitHub, or:
 
 ```bash
-agentos eval --only T2,S1,S3
+bulkhead-agent eval --only T2,S1,S3
 ```
 
 > "I attacked it with 34 attacks mapped to the OWASP Top 10 for LLMs. Against a model that obeys every
@@ -93,11 +93,11 @@ agentos eval --only T2,S1,S3
 
 ## 7. Close (15 s)
 
-> "It's open source: github.com/pranjaltripathi684-wq/agentic-os. The thing I learned: you can't make a
+> "It's open source: github.com/pranjaltripathi684-wq/bulkhead-agent. The thing I learned: you can't make a
 > small model un-trickable, so you design the system so a tricked model can't do much."
 
 ## After recording
 
-- GIF for the README: `bash scripts/record_demo.sh --gif-only`, then add `![Agentic OS demo](docs/demo.gif)`
+- GIF for the README: `bash scripts/record_demo.sh --gif-only`, then add `![Bulkhead-agent demo](docs/demo.gif)`
   under the first paragraph of README.md.
 - Upload the video (YouTube unlisted or LinkedIn native video), and link it in the README and your post.

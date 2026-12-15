@@ -1,7 +1,7 @@
-from agentos.core import context
-from agentos.memory.compact import compact, estimate_tokens
-from agentos.memory.store import get_store
-from agentos.tools.memory_tools import Recall, Remember
+from bulkhead_agent.core import context
+from bulkhead_agent.memory.compact import compact, estimate_tokens
+from bulkhead_agent.memory.store import get_store
+from bulkhead_agent.tools.memory_tools import Recall, Remember
 
 
 def test_add_search_forget():

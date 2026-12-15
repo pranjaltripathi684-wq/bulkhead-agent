@@ -1,6 +1,6 @@
 """
 Shared test setup. Every test gets its own temp workspace and its own
-~/.agentos state (audit log, memory, keys, pins), so tests never touch your
+~/.bulkhead-agent state (audit log, memory, keys, pins), so tests never touch your
 real files. The no-isolation sandbox backend is used unless a test picks one.
 """
 
@@ -8,9 +8,9 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from agentos import config
-from agentos.memory import store
-from agentos.security import sandbox
+from bulkhead_agent import config
+from bulkhead_agent.memory import store
+from bulkhead_agent.security import sandbox
 
 
 @pytest.fixture(autouse=True)
@@ -25,12 +25,12 @@ def isolated(tmp_path, monkeypatch):
         "INTERACTIVE": True, "GUARD_HEURISTICS": True, "TAINT_ESCALATION": True, "REDACTION": True,
         "MEMORY_PROVENANCE": True, "MCP_PINNING": True, "MCP_TRUST_ON_FIRST_USE": True, "RATE_LIMIT_PER_MIN": 20,
         "SETTINGS_FILE": state / "settings.json",
-        **config.DEFAULTS,                       # your saved settings (agentos config set) never change test results
+        **config.DEFAULTS,                       # your saved settings (bulkhead-agent config set) never change test results
         "SANDBOX": "none",
     }.items():
         monkeypatch.setattr(config, name, value)
-    monkeypatch.setattr("agentos.notify.notify", lambda *a, **k: False)              # no desktop pop-ups from tests
-    monkeypatch.setattr("agentos.agents.scheduler.notify", lambda *a, **k: False)
+    monkeypatch.setattr("bulkhead_agent.notify.notify", lambda *a, **k: False)              # no desktop pop-ups from tests
+    monkeypatch.setattr("bulkhead_agent.agents.scheduler.notify", lambda *a, **k: False)
     sandbox._cache.clear()
     store._stores.clear()
     (tmp_path / "workspace").mkdir()

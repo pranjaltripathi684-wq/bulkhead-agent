@@ -7,10 +7,10 @@ from conftest import FakeLLM, call, text_reply, tool_reply
 
 pytest.importorskip("textual")
 
-from agentos.core.agent import Agent  # noqa: E402
-from agentos.interfaces.tui import AgentOSApp, ApprovalScreen  # noqa: E402
-from agentos.tools.files import WriteFile  # noqa: E402
-from agentos.tools.registry import ToolRegistry  # noqa: E402
+from bulkhead_agent.core.agent import Agent  # noqa: E402
+from bulkhead_agent.interfaces.tui import BulkheadAgentApp, ApprovalScreen  # noqa: E402
+from bulkhead_agent.tools.files import WriteFile  # noqa: E402
+from bulkhead_agent.tools.registry import ToolRegistry  # noqa: E402
 
 
 def run(coro):
@@ -20,7 +20,7 @@ def run(coro):
 def make_app(script):
     registry = ToolRegistry([WriteFile()])
     llm = FakeLLM(script)
-    return AgentOSApp(registry, lambda approver, listener: Agent(registry, llm, approver, verbose=False,
+    return BulkheadAgentApp(registry, lambda approver, listener: Agent(registry, llm, approver, verbose=False,
                                                                  listeners=[listener], memory=None))
 
 

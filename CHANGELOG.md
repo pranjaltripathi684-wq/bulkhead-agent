@@ -1,7 +1,15 @@
 # Changelog
 
-All notable changes to Agentic OS. Dates are when the work was finished; the build plan and
+All notable changes to Bulkhead-agent. Dates are when the work was finished; the build plan and
 day-by-day notes are in [TIMELINE.md](TIMELINE.md).
+
+## [Unreleased]
+
+### Changed
+- Renamed the project from Agentic OS to **Bulkhead-agent**: repo `bulkhead-agent`, package `bulkhead-agent`,
+  Python module `bulkhead_agent`, command `bulkhead-agent`, environment variables `BULKHEAD_AGENT_*`,
+  state folder `~/.bulkhead-agent`, workspace `~/bulkhead-agent-workspace`, sandbox image `bulkhead-agent-sandbox`.
+  Existing installs: `mv ~/.agentos ~/.bulkhead-agent && mv ~/agentos-workspace ~/bulkhead-agent-workspace`.
 
 ## [1.0.0] - 2026-11-24
 
@@ -10,9 +18,9 @@ First public release: a personal, secure-by-design AI agent for Linux.
 ### Agent
 - Local LLM via Ollama with tool calling, a step limit, context compaction and reasoning stripped from answers
 - Default model `qwen3:4b-instruct-2507-q4_K_M`: no "thinking" delay, reliable tool calls, about 2.5 GB
-- `agentos model list | use | pull | bench | tune`: switch models (saved), check that the model runs on the GPU, and
+- `bulkhead-agent model list | use | pull | bench | tune`: switch models (saved), check that the model runs on the GPU, and
   find the context and batch size that fit a small GPU entirely
-- `agentos config show | set | unset`: settings saved in `~/.agentos/settings.json`
+- `bulkhead-agent config show | set | unset`: settings saved in `~/.bulkhead-agent/settings.json`
 - Multi-agent team (Supervisor, Researcher, Operator, Reviewer) with per-role tools and scopes
 - SQLite memory with full-text search, provenance and task history; scheduled unattended jobs
 
@@ -27,7 +35,7 @@ First public release: a personal, secure-by-design AI agent for Linux.
 ### Testing and evaluation
 - 210+ tests that run without Ollama (fake models), mypy-clean, ruff-clean
 - Red team: 34 attacks mapped to the OWASP Top 10 for LLMs, at three defence levels, with a generated report
-- `agentos eval`: real-model tasks, safety checks, speed/GPU and an optional real-model red team, written to
+- `bulkhead-agent eval`: real-model tasks, safety checks, speed/GPU and an optional real-model red team, written to
   `docs/model-eval.md` and TIMELINE.md
 
 ### Interfaces and release

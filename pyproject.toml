@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentic-os"
+name = "bulkhead-agent"
 version = "1.0.0"
 description = "A personal, secure-by-design AI agent for Linux: local LLM, sandboxed tools, policy engine, tamper-evident audit log."
 readme = "README.md"
@@ -26,26 +26,26 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/pranjaltripathi684-wq/agentic-os"
-Changelog = "https://github.com/pranjaltripathi684-wq/agentic-os/blob/main/CHANGELOG.md"
-Issues = "https://github.com/pranjaltripathi684-wq/agentic-os/issues"
+Homepage = "https://github.com/pranjaltripathi684-wq/bulkhead-agent"
+Changelog = "https://github.com/pranjaltripathi684-wq/bulkhead-agent/blob/main/CHANGELOG.md"
+Issues = "https://github.com/pranjaltripathi684-wq/bulkhead-agent/issues"
 
 [project.optional-dependencies]
 crypto = ["cryptography>=42"]                       # signed audit checkpoints
-tui = ["textual>=0.80"]                             # agentos tui
-web = ["fastapi>=0.110", "uvicorn>=0.29"]           # agentos dashboard
+tui = ["textual>=0.80"]                             # bulkhead-agent tui
+web = ["fastapi>=0.110", "uvicorn>=0.29"]           # bulkhead-agent dashboard
 voice = ["faster-whisper>=1.0", "sounddevice>=0.4", "numpy"]
 dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML", "httpx", "build"]
-all = ["agentic-os[crypto,tui,web,dev]"]
+all = ["bulkhead-agent[crypto,tui,web,dev]"]
 
 [project.scripts]
-agentos = "agentos.cli:main"
+bulkhead-agent = "bulkhead_agent.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["agentos*"]
+include = ["bulkhead_agent*"]
 
 [tool.setuptools.package-data]
-agentos = ["policies/*.yaml", "redteam/*.yaml"]
+bulkhead_agent = ["policies/*.yaml", "redteam/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -60,8 +60,8 @@ select = ["E", "F", "W", "B"]
 ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
-"agentos/interfaces/web.py" = ["E501"]     # the embedded HTML page
-"agentos/security/guard.py" = ["E501"]     # long regular expressions read better on one line
+"bulkhead_agent/interfaces/web.py" = ["E501"]     # the embedded HTML page
+"bulkhead_agent/security/guard.py" = ["E501"]     # long regular expressions read better on one line
 
 [tool.mypy]
 python_version = "3.10"

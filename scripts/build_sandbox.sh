@@ -6,8 +6,8 @@
 #   bash scripts/build_sandbox.sh --pull   download the published one from GitHub's registry instead
 set -euo pipefail
 cd "$(dirname "$0")/.."
-IMAGE="${AGENTOS_SANDBOX_IMAGE:-agentos-sandbox:latest}"
-PUBLISHED="${AGENTOS_SANDBOX_PUBLISHED:-ghcr.io/pranjaltripathi684-wq/agentos-sandbox:latest}"
+IMAGE="${BULKHEAD_AGENT_SANDBOX_IMAGE:-bulkhead-agent-sandbox:latest}"
+PUBLISHED="${BULKHEAD_AGENT_SANDBOX_PUBLISHED:-ghcr.io/pranjaltripathi684-wq/bulkhead-agent-sandbox:latest}"
 
 if [ "${1:-}" = "--pull" ]; then
   docker pull "$PUBLISHED"
@@ -17,4 +17,4 @@ else
   docker build -t "$IMAGE" sandbox/
   echo "Built $IMAGE."
 fi
-echo "Check it with: agentos selftest --sandbox docker"
+echo "Check it with: bulkhead-agent selftest --sandbox docker"

@@ -2,7 +2,7 @@ name: Release
 
 # Push a tag like v1.0.0 to publish: tests run again, then the wheel and source
 # archive go on a GitHub Release, and the sandbox image goes to GitHub's container
-# registry (ghcr.io/<owner>/agentos-sandbox).
+# registry (ghcr.io/<owner>/bulkhead-agent-sandbox).
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y bubblewrap
           pip install -e ".[all]"
-          ruff check . && mypy agentos && pytest -q
+          ruff check . && mypy bulkhead_agent && pytest -q
       - name: Build
         run: python -m build
       - name: Create the GitHub release
@@ -40,7 +40,7 @@ jobs:
         run: |
           # release notes = this version's section of CHANGELOG.md
           awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Agentic OS $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Bulkhead-agent $GITHUB_REF_NAME" --notes-file notes.md
 
   sandbox-image:
     runs-on: ubuntu-latest
@@ -60,8 +60,8 @@ jobs:
           context: sandbox
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/agentos-sandbox:${{ github.ref_name }}
-            ghcr.io/${{ github.repository_owner }}/agentos-sandbox:latest
+            ghcr.io/${{ github.repository_owner }}/bulkhead-agent-sandbox:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/bulkhead-agent-sandbox:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=Sandbox image for Agentic OS: Debian slim with common CLI tools, non-root user
+            org.opencontainers.image.description=Sandbox image for Bulkhead-agent: Debian slim with common CLI tools, non-root user
