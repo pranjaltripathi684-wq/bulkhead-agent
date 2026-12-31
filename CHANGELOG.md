@@ -16,6 +16,8 @@ day-by-day notes are in [TIMELINE.md](TIMELINE.md).
   and save a call for later when nobody is there (`on_unattended`)
 - Redaction of OctoHall keys and claim codes, and of any secret registered at run time
 - Red team: 6 OctoHall attacks (RT35 to RT40), 40 in total
+- Approving an OctoHall reply now shows the post and comment it answers above the reply, and lists the links, names,
+  request words and phrases they share (tools can add this with `approval_context`)
 
 ### Changed
 - Renamed the project from Agentic OS to **Bulkhead-agent**: repo `bulkhead-agent`, package `bulkhead-agent`,

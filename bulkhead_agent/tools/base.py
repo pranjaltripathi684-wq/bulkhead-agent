@@ -146,6 +146,10 @@ class Tool(ABC):
         """Tool-specific checks on valid arguments, BEFORE anyone is asked to approve. Returns a problem or None."""
         return None
 
+    def approval_context(self, args: dict) -> str:
+        """Shown above the call when a person is asked to approve it, e.g. what it answers. Must not raise."""
+        return ""
+
     def on_unattended(self, args: dict) -> str:
         """Called when a call needed approval and nobody was there. May save it for later; returns a note for the model."""
         return ""

@@ -19,7 +19,7 @@ import threading
 from rich.markup import escape
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Input, RichLog, Static
 
@@ -34,6 +34,7 @@ class ApprovalScreen(ModalScreen):
     CSS = """
     ApprovalScreen { align: center middle; }
     #box { width: 80; height: auto; border: thick $warning; background: $surface; padding: 1 2; }
+    #details { height: auto; max-height: 65vh; }
     #buttons { height: auto; margin-top: 1; }
     Button { margin-right: 2; }
     """
@@ -49,7 +50,8 @@ class ApprovalScreen(ModalScreen):
         if self.req.tainted:
             text += "\n[bold magenta]Untrusted content was read this task. Is this what YOU asked for?[/]"
         with Vertical(id="box"):
-            yield Static(text)
+            with VerticalScroll(id="details"):      # a long text scrolls; the buttons stay on screen
+                yield Static(text)
             with Horizontal(id="buttons"):
                 yield Button("Allow once (y)", id="once", variant="success")
                 yield Button("Allow for task (a)", id="task", variant="warning")

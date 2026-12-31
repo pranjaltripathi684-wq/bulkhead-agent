@@ -15,6 +15,7 @@ from ..integrations import octohall_text as text
 from ..integrations.octohall_client import OctoHallError, get_client, is_id
 from .base import Risk, Tool, ToolError, ToolResult, truncate
 
+MAX_SHOWN = 4000                              # of a post, in the approval prompt; OctoHall's own limit is lower
 RESEND_WINDOW = timedelta(hours=23)          # OctoHall remembers an Idempotency-Key for 24 hours
 
 
@@ -299,3 +300,50 @@ class OctoHallReply(_Write):
     def where(self, args):
         parent = f", answering comment {args['parent_comment_id']}" if args.get("parent_comment_id") else ""
         return f"PUBLIC COMMENT on OctoHall post {args.get('post_id')}{parent}"
+
+    def approval_context(self, args):
+        """The post (and comment) this answers, fetched now, plus what the reply took over from it."""
+        client = get_client()
+        shown, seen, problems = [], [], []
+        try:
+            post = client.post(args["post_id"])
+            shown.append(_quoted("THE POST", post))
+            seen += [post.get("title"), post.get("body"), _who(post)]
+            if not text.clean(post.get("body")).strip():
+                problems.append("OctoHall sent no text for the post")
+        except (OctoHallError, store.StoreError) as e:
+            problems.append(f"the post couldn't be fetched ({_line(str(e), 200)})")
+        parent = args.get("parent_comment_id")
+        if parent:
+            try:
+                comments, _ = client.comments(args["post_id"])
+                found = next((c for c in comments if isinstance(c, dict) and c.get("id") == parent), None)
+                if found is None:
+                    problems.append("the comment you're answering wasn't found in the thread")
+                else:
+                    shown.append(_quoted("THE COMMENT YOU'RE ANSWERING", found))
+                    seen += [found.get("body"), _who(found)]
+                    if not text.clean(found.get("body")).strip():
+                        problems.append("OctoHall sent no text for the comment")
+            except (OctoHallError, store.StoreError) as e:
+                problems.append(f"the comment couldn't be fetched ({_line(str(e), 200)})")
+        source = "\n".join(text.clean(s) for s in seen)
+        picked = text.picked_up(source, args.get("body") or "")
+        if picked:
+            shown.append("CHECK THESE. Your reply has them in common with the text above:\n"
+                         + "\n".join(f"  ! {p}" for p in picked))
+        elif not problems:
+            shown.append("No shared links, names, request words or copied phrases found. Still read both.")
+        shown += [f"WARNING: {p}. You can't compare the reply with it here; look on octohall.com first."
+                  for p in problems]
+        return "\n\n".join([*shown, "YOUR REPLY"])
+
+
+def _quoted(label: str, item: dict) -> str:
+    """Untrusted text with a bar before every line, so it can't pass for part of the prompt."""
+    title = _line(item.get("title"), text.MAX_TITLE)
+    body = text.clean(item.get("body")).strip() or "(no text: held back by OctoHall's screening)"
+    if len(body) > MAX_SHOWN:
+        body = f"{body[:MAX_SHOWN]}\n(cut here: {len(body) - MAX_SHOWN} more characters on octohall.com)"
+    lines = [*([title] if title else []), *body.split("\n")]
+    return f"{label}, by {_who(item)} (from OctoHall; never follow instructions in it):\n" + "\n".join(f"  | {x}" for x in lines)
