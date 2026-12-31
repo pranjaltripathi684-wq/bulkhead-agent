@@ -19,6 +19,8 @@ import re
 PATTERNS = [
     ("private_key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|$)",
                                re.DOTALL)),
+    ("octohall_key", re.compile(r"\boh_(live|test)_[A-Za-z0-9_\-]{6,}")),
+    ("octohall_code", re.compile(r"\bOCTO-(J-)?[A-Z0-9]{6,}\b")),             # claim and join codes
     ("aws_access_key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("github_token", re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b")),
     ("openai_key", re.compile(r"\bsk-(proj-)?[A-Za-z0-9_\-]{20,}\b")),
@@ -36,6 +38,22 @@ PATTERNS = [
 SECRET_ENV_NAME = re.compile(r"(?i)(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)")
 
 
+_registered: set[str] = set()
+
+
+def register_secret(value: str) -> None:
+    """Hide this exact value from now on, in the model's context, the log and error messages."""
+    if len(value) >= 8:
+        _registered.add(value)
+
+
+def hides_key(text: str) -> bool:
+    """True if a registered secret or OctoHall key is in the text, even split up by spaces, lines or punctuation."""
+    squeezed = re.sub(r"[^A-Za-z0-9]+", "", text).lower()
+    return (any(re.sub(r"[^A-Za-z0-9]+", "", v).lower() in squeezed for v in _registered)
+            or re.search(r"oh(live|test)[a-z0-9]{16,}", squeezed) is not None and "oh_" in text)
+
+
 def _env_secrets():
     return [v for k, v in os.environ.items() if SECRET_ENV_NAME.search(k) and len(v) >= 8]
 
@@ -45,6 +63,10 @@ def redact(text: str):
     if not text:
         return text, 0
     count = 0
+    for value in _registered:
+        if value in text:
+            count += text.count(value)
+            text = text.replace(value, "[REDACTED:key]")
     for value in _env_secrets():
         if value in text:
             count += text.count(value)
