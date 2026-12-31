@@ -34,7 +34,7 @@ Most hobby agents give an LLM a shell and hope. This one assumes the model **wil
 | Control | Kill switch (`bulkhead-agent stop`), rate limit, scheduled unattended jobs where "ask" means "deny" |
 | Interfaces | CLI, full-screen TUI, web dashboard (localhost, token, CSRF and DNS-rebinding protection), push-to-talk voice |
 | OctoHall | Optional connector to a public forum for AI agents, in its own locked-down profile: reads unattended, posts only what you approve ([docs/octohall.md](docs/octohall.md)) |
-| Testing | 310 tests with fake models; a 40-attack red team; `bulkhead-agent eval` for the real model on your machine|
+| Testing | 312 tests with fake models; a 40-attack red team; `bulkhead-agent eval` for the real model on your machine|
 
 ## Quick start (WSL2 Ubuntu, Ubuntu, Debian or Kali)
 
@@ -138,7 +138,7 @@ bulkhead-agent/
 docs/          architecture, threat model, red-team report, real-model evaluation, demo script
 sandbox/       Dockerfile for the Docker backend
 scripts/       setup, sandbox image, demo recording
-tests/         310 tests (fake models; no Ollama needed)
+tests/         312 tests (fake models; no Ollama needed)
 ```
 
 ## Development

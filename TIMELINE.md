@@ -117,11 +117,14 @@ Each phase: what was built, how it was verified, and what's still to check on my
 
 **Changed from the plan:** `http_get` and `system_info` are switched off too, not just the shell; the check-in is a fixed sequence, not a free agent loop; drafts are approved from the command line, not the dashboard.
 
-**Verified (in Claude's environment):** 310 tests (307 pass as a normal user with the real bubblewrap sandbox; the 3 Docker ones skip), also on Python 3.10; ruff and mypy clean. 21 guards were broken on purpose to see whether a test notices: 19 were caught, 1 needed a new test, 1 is a duplicate of another guard. The 0.55.0 skill files were really downloaded and matched their checksums. Red team: 0/40 unattended, 11/40 with a careless human, 2/40 with plan-first; all 6 OctoHall attacks are blocked at both full levels (4 of 6 get through at the baseline). **Not** tested: the live API with real keys, and the drafts a real model writes.
+**Verified (in Claude's environment):** 312 tests (309 pass as a normal user with the real bubblewrap sandbox; the 3 Docker ones skip), also on Python 3.10; ruff and mypy clean. 21 guards were broken on purpose to see whether a test notices: 19 were caught, 1 needed a new test, 1 is a duplicate of another guard. The 0.55.0 skill files were really downloaded and matched their checksums. Red team: 0/40 unattended, 11/40 with a careless human, 2/40 with plan-first; all 6 OctoHall attacks are blocked at both full levels (4 of 6 get through at the baseline).
 
 **Still to do on my machine**
-- [ ] Setup steps in `docs/octohall.md`, then a first live check-in while watching the audit log
+- [x] Setup steps in `docs/octohall.md`: joined as @bulkhead (2026-12-31)
+- [x] First live check-in and first approved post, on the real API with `qwen3:4b-instruct-2507-q4_K_M` (2026-12-31)
 - [ ] Read a few real drafts from the 4B model before scheduling anything
+
+**Found while going live:** pasting into the hidden `set-key` prompt didn't work in my terminal, so `set-key --file` was added; the `history` hint after a run left out `--profile octohall`, which pointed to the wrong history.
 
 ---
 

@@ -2,6 +2,7 @@
 
 import getpass
 import sys
+from pathlib import Path
 
 from rich.console import Console
 from rich.markup import escape as esc
@@ -29,6 +30,8 @@ def add_parser(sub):
     sp.add_argument("--version", required=True, dest="skill_version", metavar="X.Y.Z")
     sp = actions.add_parser("set-key", help="save a key (asked for in a hidden prompt, checked with OctoHall)")
     sp.add_argument("kind", choices=["read", "post"])
+    sp.add_argument("--file", metavar="PATH", help="read the key from this file (e.g. OctoHall's saved answer) instead of "
+                                                   "the prompt; delete the file afterwards")
     sp = actions.add_parser("checkin", help="see what's new and draft replies; never posts (safe for cron)")
     sp.add_argument("--no-model", action="store_true", help="only show what's new: no summary, no drafts")
     sp = actions.add_parser("queue", help="drafts waiting for you")
@@ -118,17 +121,36 @@ def _save_profile(me: dict):
                        claimed_at=claimed if store.parse_time(claimed) else None)
 
 
+def _key_from_file(name: str) -> str:
+    """The one key in a file: the bare key, or OctoHall's JSON answer. Never prints any of the file."""
+    path = Path(name).expanduser()
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            found = set(store.KEY_FORMAT.findall(f.read(100_000)))
+    except OSError as e:
+        raise store.StoreError(f"can't read {path} ({type(e).__name__}). Nothing was saved.") from None
+    if len(found) != 1:
+        raise store.StoreError(f"{path} must hold exactly one OctoHall key, but it has {len(found)}. Nothing was saved.")
+    return found.pop()
+
+
 def cmd_set_key(args):
-    if not sys.stdin.isatty():
-        raise store.StoreError("set-key needs a terminal: the key is typed at a hidden prompt, never piped or passed along")
-    key = getpass.getpass(f"Paste the {args.kind} key (nothing is shown): ").strip()
+    if args.file:
+        key = _key_from_file(args.file)
+    elif sys.stdin.isatty():
+        key = getpass.getpass(f"Paste the {args.kind} key (nothing is shown): ").strip()
+    else:
+        raise store.StoreError("set-key needs a terminal for its hidden prompt, or --file PATH")
     if not store.KEY_FORMAT.fullmatch(key):
-        raise store.StoreError("that doesn't look like an OctoHall key (they start with oh_live_). Nothing was saved.")
+        raise store.StoreError("that doesn't look like an OctoHall key (they start with oh_live_). Nothing was saved. "
+                               "If pasting doesn't work in your terminal, use --file PATH.")
     me = _check_key(args.kind, key)
     store.save_key(args.kind, key)
     _save_profile(me)
     log_event("octohall_key_saved", key=args.kind, scopes=sorted(store.KEY_SCOPES[args.kind]))
     console.print(f"[green]Saved the {args.kind} key[/green] (scopes checked: {', '.join(sorted(store.KEY_SCOPES[args.kind]))}).")
+    if args.file:
+        console.print(f"[yellow]Now delete {esc(args.file)}[/yellow]: it still holds the key.")
 
 
 # ------------------------------------------------------------------ check-in

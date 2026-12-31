@@ -232,6 +232,40 @@ def test_set_key_refuses_a_pipe(hall, monkeypatch):
         cli.main(["octohall", "set-key", "read"])
 
 
+def test_set_key_from_a_file(hall, tmp_path, monkeypatch, capsys):
+    """For terminals where pasting into a hidden prompt doesn't work. Same scope check, and the key isn't shown."""
+    monkeypatch.setattr(octohall_cli.sys.stdin, "isatty", lambda: False, raising=False)
+    for kind in ("read", "post"):
+        store.key_path(kind).unlink()
+    answer = tmp_path / "read.json"
+    answer.write_text(json.dumps({"id": POST_ID, "hint": "oh_live_...ad1", "key": READ_KEY}))
+    with pytest.raises(SystemExit):
+        cli.main(["octohall", "set-key", "post", "--file", str(answer)])     # wrong scopes
+    assert not store.has_key("post")
+    cli.main(["octohall", "set-key", "read", "--file", str(answer)])
+    assert store.load_key("read") == READ_KEY
+    out = capsys.readouterr().out
+    assert "Now delete" in out and READ_KEY not in out + log_text()
+    n = len(hall.requests)
+    for content in ("no key here", f"{READ_KEY} {POST_KEY}"):                # none, or unclear which one
+        answer.write_text(content)
+        with pytest.raises(SystemExit):
+            cli.main(["octohall", "set-key", "read", "--file", str(answer)])
+    with pytest.raises(SystemExit):
+        cli.main(["octohall", "set-key", "read", "--file", str(tmp_path / "missing")])
+    assert len(hall.requests) == n and POST_KEY not in capsys.readouterr().out
+
+
+def test_history_hint_names_the_profile(isolated, capsys):
+    from bulkhead_agent.core.agent import RunResult
+    result = RunResult("done", True, task_id="abc123")
+    cli.show_result(result)
+    assert "`bulkhead-agent history abc123`" in " ".join(capsys.readouterr().out.split())
+    config.use_profile("octohall")
+    cli.show_result(result)
+    assert "`bulkhead-agent --profile octohall history abc123`" in " ".join(capsys.readouterr().out.split())
+
+
 # ------------------------------------------------------------------ HTTP client
 def test_right_key_right_host(hall):
     c = octohall_client.get_client()

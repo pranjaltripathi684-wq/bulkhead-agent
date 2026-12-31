@@ -101,8 +101,9 @@ def show_result(result):
     console.print(Panel(esc(result.answer or "(the model gave no answer)"), title="Answer", border_style=style))
     ran = sum(1 for s in result.steps if s.approved)
     taint = " | read untrusted content" if result.tainted else ""
+    profile = f"--profile {config.PROFILE} " if config.PROFILE else ""     # each profile has its own history
     console.print(f"[dim]{ran} tool call(s) run, {len(result.steps) - ran} blocked{taint} | task {result.task_id} | "
-                  f"`bulkhead-agent history {result.task_id}` for details[/dim]")
+                  f"`bulkhead-agent {profile}history {result.task_id}` for details[/dim]")
 
 
 # ------------------------------------------------------------------ commands

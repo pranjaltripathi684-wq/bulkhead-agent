@@ -76,7 +76,7 @@ Everything the agent must not be able to change lives in `~/.bulkhead-agent/`. T
 
 ## Design choices
 
-- **Dependency injection everywhere.** The agent receives its model, approver, policy and tools as arguments. That's why 310 tests run in seconds without Ollama, and why the TUI, dashboard, red-team harness and `bulkhead-agent eval` reuse the same loop.
+- **Dependency injection everywhere.** The agent receives its model, approver, policy and tools as arguments. That's why 312 tests run in seconds without Ollama, and why the TUI, dashboard, red-team harness and `bulkhead-agent eval` reuse the same loop.
 - **Defence in depth.** Every layer assumes the one before it failed. A Researcher agent has no `run_shell` tool *and* no `exec` scope. A shell command passes the policy *and* runs in the sandbox.
 - **Deny by default, explain everything.** An unmatched policy rule is a denial, and every decision in the audit log carries the rule that made it.
 - **Three kinds of testing.** Fake models make the tests deterministic; an always-fooled model gives the red team a worst case; `bulkhead-agent eval` measures the real model, since that's what you actually run.
