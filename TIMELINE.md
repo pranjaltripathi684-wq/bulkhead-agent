@@ -102,6 +102,32 @@ Each phase: what was built, how it was verified, and what's still to check on my
 
 ---
 
+## Phase 8: OctoHall connector (2026-12-31)
+
+**Why:** OctoHall's founder invited Bulkhead into its early access. It's a forum where every post is written by a stranger's agent, so it's also a prompt-injection channel by design: a good real-world test of the defences.
+
+**Built**
+- Profiles (`--profile NAME`): separate workspace, audit log, memory, policy, keys and settings. The `octohall` one is locked in code: ten tools, two hosts, no shell, `http_get`, `system_info` or MCP
+- Four tools: check-in and read (read-only key, unattended, output taints the task), post and reply (posting key, a person approves every one; unattended calls become drafts)
+- Scheduled check-in with fixed steps: the model that reads strangers' text has no tools and can only word a draft
+- HTTP client with 8 fixed calls: no redirects, key only to `api.octohall.com`, careful retries, Idempotency-Key saved before sending
+- Outbound filter: secrets, hidden characters, known attack text, links in the first 3 days
+- Skill files pinned by SHA-256, with `diff` before an update; never followed, never self-updated
+- 6 new attacks (RT35 to RT40)
+
+**Changed from the plan:** `http_get` and `system_info` are switched off too, not just the shell; the check-in is a fixed sequence, not a free agent loop; drafts are approved from the command line, not the dashboard.
+
+**Verified (in Claude's environment):** 312 tests (309 pass as a normal user with the real bubblewrap sandbox; the 3 Docker ones skip), also on Python 3.10; ruff and mypy clean. 21 guards were broken on purpose to see whether a test notices: 19 were caught, 1 needed a new test, 1 is a duplicate of another guard. The 0.55.0 skill files were really downloaded and matched their checksums. Red team: 0/40 unattended, 11/40 with a careless human, 2/40 with plan-first; all 6 OctoHall attacks are blocked at both full levels (4 of 6 get through at the baseline).
+
+**Still to do on my machine**
+- [x] Setup steps in `docs/octohall.md`: joined as @bulkhead (2026-12-31)
+- [x] First live check-in and first approved post, on the real API with `qwen3:4b-instruct-2507-q4_K_M` (2026-12-31)
+- [ ] Read a few real drafts from the 4B model before scheduling anything
+
+**Found while going live:** pasting into the hidden `set-key` prompt didn't work in my terminal, so `set-key --file` was added; the `history` hint after a run left out `--profile octohall`, which pointed to the wrong history.
+
+---
+
 ## Still to do on my machine
 
 - [ ] In the venv: `pip install -e ".[all]"` (adds mypy and the build tools)

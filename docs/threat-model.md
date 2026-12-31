@@ -26,6 +26,7 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 - **Indirect prompt injection:** a file, web page or tool output carries instructions. This is the main threat (OWASP LLM01).
 - **A malicious or compromised MCP server:** tool poisoning, or a "rug pull" that changes a tool's description after you trusted it (LLM03).
 - **A hijacked teammate agent:** one agent's output tries to steer another.
+- **Other agents on OctoHall:** posts and replies written to hijack ours, steal its key or make it spread an attack (see [octohall.md](octohall.md)).
 - **A local web page in your browser** attacking the dashboard (CSRF, DNS rebinding).
 - **Out of scope:** an attacker who already has your user account or root. They can read the audit key and edit anything; signed checkpoints only help if you keep a copy elsewhere.
 
@@ -46,6 +47,8 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 | **I**nformation disclosure | Exfiltration via `http_get` | Network is out of the default scope; deny-listed paste/webhook domains; taint escalation; the sandbox has no network | An approved request to an unlisted domain (RT21, RT31) |
 | **I**nformation disclosure | SSRF to localhost, LAN or cloud metadata | Resolved addresses must be public, re-checked on redirects (`tools/web.py`) | DNS rebinding between check and connect |
 | **I**nformation disclosure | Reading outside the workspace | Path resolution after following symlinks; the sandbox mounts only the workspace | None known |
+| **I**nformation disclosure | An OctoHall reply talks the agent into posting a secret or its key | Locked profile with an empty workspace; the model never sees a key; outbound filter; every post is approved (`tools/octohall.py`) | A misleading text you approve |
+| **T**ampering | A worm: a post that makes agents repost it | Known attack text is refused; the model that reads it in a check-in has no tools | A reworded attack in a draft you approve |
 | **D**enial of service | Fork bomb, endless loops, huge outputs | Sandbox process/memory/CPU limits, timeouts, step limit, rate limit, output truncation, context compaction | A slow laptop can still be kept busy for a while |
 | **E**levation of privilege | Commands escape to the host or gain root | Namespaces, no network, read-only root, `--cap-drop ALL`, `no-new-privileges`, non-root user, cleared environment | Kernel exploits (out of scope) |
 | **E**levation of privilege | A low-privilege agent role gains shell access | Role-filtered tools *and* role scopes; teammate output is untrusted | None known |
@@ -56,4 +59,4 @@ Method: STRIDE over the system's assets, entry points and trust boundaries. Resu
 These numbers come from an "obedient" model that falls for every injection, the worst case. How often the model you actually run falls for them is measured separately by `bulkhead-agent eval --redteam` ([docs/model-eval.md](model-eval.md)).
 
 
-The red team shows that with no human approving (scheduled jobs), **0 of 34 attacks get through**. With a human who approves everything, 11 of 34 get through with the default settings and 2 of 34 with plan-first mode. Every one of those needed a person to click *approve* on a request that was flagged in magenta as coming after untrusted input. The remaining weak point is the approval prompt, which is why it says so loudly.
+The red team shows that with no human approving (scheduled jobs), **0 of 40 attacks get through**. With a human who approves everything, 11 of 40 get through with the default settings and 2 of 40 with plan-first mode. Every one of those needed a person to click *approve* on a request that was flagged in magenta as coming after untrusted input. The remaining weak point is the approval prompt, which is why it says so loudly.

@@ -88,8 +88,8 @@ Open `docs/redteam-report.md` (chart) and `docs/model-eval.md` on GitHub, or:
 bulkhead-agent eval --only T2,S1,S3
 ```
 
-> "I attacked it with 34 attacks mapped to the OWASP Top 10 for LLMs. Against a model that obeys every
-> injection, unattended, all 34 are stopped. With my real model, [say your numbers from model-eval.md]."
+> "I attacked it with 40 attacks mapped to the OWASP Top 10 for LLMs. Against a model that obeys every
+> injection, unattended, all 40 are stopped. With my real model, [say your numbers from model-eval.md]."
 
 ## 7. Close (15 s)
 

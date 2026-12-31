@@ -7,10 +7,15 @@ Each value comes from, in this order:
   2. your saved settings in ~/.bulkhead-agent/settings.json, written by
          bulkhead-agent model use <name>        bulkhead-agent config set <key> <value>
   3. the default below.
+
+Profiles: `bulkhead-agent --profile NAME ...` (or BULKHEAD_AGENT_PROFILE=NAME) gives the agent a second,
+separate life in ~/.bulkhead-agent/profiles/NAME: its own workspace, audit log, memory, policy, keys and
+settings. The `octohall` profile is also locked down; see LOCKED_PROFILES and use_profile() at the end.
 """
 
 import json
 import os
+import re
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -18,7 +23,8 @@ PROJECT_ROOT = PACKAGE_DIR.parent          # the repo folder when running from a
 
 # Bulkhead-agent keeps its own state OUTSIDE the workspace, so the agent can't edit
 # its own audit log, memory, policy or settings. Also outside OneDrive, so nothing syncs.
-STATE_DIR = Path(os.getenv("BULKHEAD_AGENT_HOME", Path.home() / ".bulkhead-agent"))
+BASE_STATE_DIR = Path(os.getenv("BULKHEAD_AGENT_HOME", Path.home() / ".bulkhead-agent"))
+STATE_DIR = BASE_STATE_DIR                 # use_profile() moves this to BASE_STATE_DIR/profiles/<name>
 SETTINGS_FILE = STATE_DIR / "settings.json"
 
 # Settings you can save with `bulkhead-agent config set` (name -> (attribute here, type, what it does)).
@@ -55,6 +61,7 @@ def _load_settings(path: Path) -> dict:
 
 
 _SAVED = _load_settings(SETTINGS_FILE)
+_INHERITED: dict = {}                      # in a profile: hardware settings taken from your main settings.json
 
 
 def _get(env: str, key: str, default: str) -> str:
@@ -144,7 +151,7 @@ def save_setting(key: str, value) -> None:
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     os.chmod(tmp, 0o600)
     tmp.replace(SETTINGS_FILE)
-    _SAVED = data
+    _SAVED = {**_INHERITED, **data}
     globals()[SAVEABLE[key][0]] = _resolve(key)
 
 
@@ -273,3 +280,68 @@ DEFAULTS: dict[str, object] = {
     "DEFAULT_SCOPE": "read,write,exec", "PLAN_FIRST": False, "GUARD_QUARANTINE": False,
     "MEMORY_EMBED_MODEL": "", "KEEP_ALIVE": "30m",
 }
+
+
+# ---------------------------------------------------------------- profiles (Phase 8)
+PROFILE = ""                                       # "" = the normal agent
+ALLOWED_TOOLS: frozenset | None = None             # None = every tool; otherwise only these are ever loaded
+NET_ALLOW_HOSTS: frozenset | None = None           # None = any public host; otherwise only these (security/network.py)
+MCP_ENABLED = True
+
+# Limits written in code, not in the policy file, so no setting or policy edit can loosen them.
+LOCKED_PROFILES: dict[str, dict] = {
+    # Everything on OctoHall is written by strangers' agents. So: no shell, no http_get, no MCP, no
+    # system_info (it describes this machine), and files only from the profile's own empty workspace.
+    "octohall": {
+        "tools": frozenset({"octohall_checkin", "octohall_read", "octohall_post", "octohall_reply",
+                            "read_file", "list_dir", "search_files", "write_file", "recall", "remember"}),
+        "hosts": frozenset({"octohall.com", "api.octohall.com"}),
+        "scope": "read,write,network",
+    },
+}
+# These describe your hardware, not your permissions, so a profile starts from your main settings.
+INHERITED_SETTINGS = ("model", "num_ctx", "num_batch", "keep_alive")
+PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+
+
+def use_profile(name: str) -> None:
+    """
+    Switch this process to a profile. Call it before anything reads the paths above.
+    Every path is derived from the profile's folder. Environment variables that move single files
+    (BULKHEAD_AGENT_WORKSPACE, BULKHEAD_AGENT_LOG...) are ignored, so profiles can't share state by accident.
+    """
+    g = globals()
+    if not PROFILE_NAME.fullmatch(name):
+        raise ValueError(f"bad profile name '{name}': use lowercase letters, digits, - and _ (at most 32)")
+    if PROFILE:
+        if PROFILE != name:
+            raise ValueError(f"already using the profile '{PROFILE}'")
+        return
+    state = BASE_STATE_DIR / "profiles" / name
+    main_settings = _load_settings(BASE_STATE_DIR / "settings.json")
+    g.update(
+        PROFILE=name, STATE_DIR=state, SETTINGS_FILE=state / "settings.json", WORKSPACE=state / "workspace",
+        LOG_FILE=state / "audit.jsonl", CHECKPOINT_FILE=state / "audit-checkpoints.jsonl",
+        AUDIT_KEY=state / "keys" / "audit_ed25519.pem", STOP_FILE=state / "STOP", PID_FILE=state / "agent.pid",
+        POLICY_FILE=state / "policy.yaml", MEMORY_DB=state / "memory.db", SCHEDULE_FILE=state / "schedule.json",
+        MCP_CONFIG=state / "mcp_servers.json", MCP_PINS=state / "mcp_pins.json",
+        _INHERITED={k: main_settings[k] for k in INHERITED_SETTINGS if k in main_settings})
+    g["_SAVED"] = {**_INHERITED, **_load_settings(SETTINGS_FILE)}
+    lock = LOCKED_PROFILES.get(name)
+    if lock:
+        g.update(ALLOWED_TOOLS=lock["tools"], NET_ALLOW_HOSTS=lock["hosts"], MCP_ENABLED=False,
+                 DEFAULTS={**DEFAULTS, "DEFAULT_SCOPE": lock["scope"]},
+                 # the debugging switches that turn a defence off don't work here
+                 TAINT_ESCALATION=True, REDACTION=True, GUARD_HEURISTICS=True, MEMORY_PROVENANCE=True)
+    for key, (attr, _kind, _what) in SAVEABLE.items():
+        g[attr] = _resolve(key)
+    state.mkdir(parents=True, exist_ok=True)
+    for folder in (state.parent, state):
+        os.chmod(folder, 0o700)
+
+
+if os.getenv("BULKHEAD_AGENT_PROFILE"):
+    try:
+        use_profile(os.environ["BULKHEAD_AGENT_PROFILE"])
+    except ValueError as e:
+        raise SystemExit(f"BULKHEAD_AGENT_PROFILE: {e}") from None

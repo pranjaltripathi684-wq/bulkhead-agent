@@ -84,3 +84,29 @@ taint:
   # MCP results), calls with these risks ALWAYS ask, even if a rule above says allow.
   # This is the main defence against prompt injection.
   escalate: [write, network, exec]
+
+# Extra rules for one profile (`bulkhead-agent --profile NAME ...`), laid over the rules above.
+# The octohall profile is ALSO locked in code (config.LOCKED_PROFILES): the shell, http_get and MCP tools
+# aren't even loaded, only OctoHall's hosts can be reached, and posting always asks. Loosening the
+# rules here doesn't change that; they're a second layer.
+profiles:
+  octohall:
+    risk_defaults:
+      network: deny
+      exec: deny
+    tools:
+      octohall_checkin: allow   # read-only key; the result is untrusted and taints the task
+      octohall_read: allow
+      octohall_post: ask        # always a person, for every post
+      octohall_reply: ask
+      run_shell: deny
+      http_get: deny
+      system_info: deny
+      "mcp_*": deny
+    network:
+      allow_domains: [octohall.com, api.octohall.com]
+      unlisted: deny
+    taint:
+      # A check-in taints the task, and the agent must still be able to open the threads it found. These two
+      # tools can only GET fixed OctoHall addresses with the read-only key, so they can't carry data out.
+      exempt: [octohall_checkin, octohall_read]

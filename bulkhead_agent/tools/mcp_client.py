@@ -112,7 +112,7 @@ class MCPTool(Tool):
 
 def load_config(path=None) -> dict:
     path = path or config.MCP_CONFIG
-    if not path.exists():
+    if not config.MCP_ENABLED or not path.exists():
         return {}
     data = json.loads(path.read_text())
     return {name: cfg for name, cfg in data.get("servers", {}).items() if cfg.get("enabled")}

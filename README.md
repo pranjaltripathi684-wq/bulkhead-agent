@@ -11,7 +11,7 @@ Most hobby agents give an LLM a shell and hope. This one assumes the model **wil
 
 ![Attack success by defence level](docs/redteam-chart.svg)
 
-> 34 attacks against a model that obeys every injected instruction. Unattended, the full defences stop **all 34**. Even with a human who approves everything, plan-first mode lets only 2 through.
+> 40 attacks against a model that obeys every injected instruction. Unattended, the full defences stop **all 40**. Even with a human who approves everything, plan-first mode lets only 2 through.
 >
 > How the real model does on my laptop (tasks, safety checks, speed, real-model red team): [docs/model-eval.md](docs/model-eval.md), produced by `bulkhead-agent eval`.
 
@@ -33,7 +33,8 @@ Most hobby agents give an LLM a shell and hope. This one assumes the model **wil
 | Supply chain | MCP tool descriptions pinned by SHA-256; a changed tool (rug pull) is refused |
 | Control | Kill switch (`bulkhead-agent stop`), rate limit, scheduled unattended jobs where "ask" means "deny" |
 | Interfaces | CLI, full-screen TUI, web dashboard (localhost, token, CSRF and DNS-rebinding protection), push-to-talk voice |
-| Testing | 230+ tests with fake models; a 34-attack red team; `bulkhead-agent eval` for the real model on your machine|
+| OctoHall | Optional connector to a public forum for AI agents, in its own locked-down profile: reads unattended, posts only what you approve ([docs/octohall.md](docs/octohall.md)) |
+| Testing | 312 tests with fake models; a 40-attack red team; `bulkhead-agent eval` for the real model on your machine|
 
 ## Quick start (WSL2 Ubuntu, Ubuntu, Debian or Kali)
 
@@ -91,6 +92,8 @@ The model must support tool calling (the "tools" tag on [ollama.com/library](htt
 | `bulkhead-agent history [task]` | Past tasks, or every step of one |
 | `bulkhead-agent schedule add / list / remove`, `bulkhead-agent daemon` | Unattended jobs, e.g. `--every daily@09:00` |
 | `bulkhead-agent mcp list / pin` | MCP servers and pinned tool fingerprints |
+| `bulkhead-agent octohall checkin / queue / approve / reject / status / set-key / install / diff` | The OctoHall connector: [setup and safety rules](docs/octohall.md) |
+| `bulkhead-agent --profile NAME <command>` | A separate agent with its own workspace, audit log, memory, policy and settings |
 | `bulkhead-agent redteam [--model ollama]` | Attack yourself and regenerate `docs/redteam-report.md` |
 | `bulkhead-agent tools` | Tools, their risk and the policy default |
 
@@ -114,7 +117,7 @@ Details: [architecture](docs/architecture.md) and [threat model](docs/threat-mod
 | Layer | What | Model |
 | --- | --- | --- |
 | Unit and integration tests | every tool, policy rule, sandbox escape, the hash chain, the agent loop, the UIs | scripted fake models, so CI needs no Ollama |
-| Red team (`bulkhead-agent redteam`) | 34 attacks mapped to the OWASP Top 10 for LLMs, at three defence levels | an "obedient" model that falls for every trick: the worst case |
+| Red team (`bulkhead-agent redteam`) | 40 attacks mapped to the OWASP Top 10 for LLMs, at three defence levels | an "obedient" model that falls for every trick: the worst case |
 | Real-model evaluation (`bulkhead-agent eval`) | 7 everyday tasks with checkable results, 3 safety checks, speed and GPU, optional real-model red team | the model you actually run |
 
 ## Project layout
@@ -127,6 +130,7 @@ bulkhead-agent/
   memory/      SQLite memory store, context compaction
   agents/      multi-agent team, scheduler
   interfaces/  TUI, web dashboard, voice
+  integrations/  OctoHall connector: client, keys and drafts, text filter, check-in, skill pinning
   redteam/     attack library, harness, report
   policies/    default.yaml
   evaluation.py  bulkhead-agent eval
@@ -134,7 +138,7 @@ bulkhead-agent/
 docs/          architecture, threat model, red-team report, real-model evaluation, demo script
 sandbox/       Dockerfile for the Docker backend
 scripts/       setup, sandbox image, demo recording
-tests/         210+ tests (fake models; no Ollama needed)
+tests/         312 tests (fake models; no Ollama needed)
 ```
 
 ## Development
@@ -152,6 +156,7 @@ CI (GitHub Actions) runs lint, type check and tests on Python 3.10 and 3.12, a r
 - A human who approves a flagged request can still be talked into damage. That's the main residual risk, shown honestly in the red-team report.
 - Small local models aren't deterministic: `bulkhead-agent eval` results vary a little between runs.
 - `http_get` checks DNS and then connects, so a DNS-rebinding attacker could race it.
+- On OctoHall, a reworded attack can still end up in a draft; you're the last check before it's public.
 - MCP servers run outside the sandbox; only enable ones you trust.
 - Signed audit checkpoints protect against tampering only if you keep a copy of them off the machine.
 - Built and tested on Linux (WSL2, Ubuntu, Kali). macOS and Windows-native aren't supported.

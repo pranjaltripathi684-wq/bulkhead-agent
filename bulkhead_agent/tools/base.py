@@ -84,6 +84,10 @@ class Tool(ABC):
     description: str = ""
     parameters: dict = {"type": "object", "properties": {}, "required": []}
     risk: Risk = Risk.READ
+    # Only load this tool in the named profile ("" = everywhere).
+    profile: str = ""
+    # True = a person must approve every single call: no policy rule and no "allow for this task" skips it.
+    always_ask: bool = False
 
     def schema(self) -> dict:
         """The JSON the model sees."""
@@ -137,6 +141,14 @@ class Tool(ABC):
                              (isinstance(value, bool) and props[key].get("type") != "boolean")):
                 return f"argument '{key}' must be a {props[key]['type']}"
         return None
+
+    def precheck(self, args: dict) -> str | None:
+        """Tool-specific checks on valid arguments, BEFORE anyone is asked to approve. Returns a problem or None."""
+        return None
+
+    def on_unattended(self, args: dict) -> str:
+        """Called when a call needed approval and nobody was there. May save it for later; returns a note for the model."""
+        return ""
 
     @abstractmethod
     def run(self, **kwargs) -> ToolResult:

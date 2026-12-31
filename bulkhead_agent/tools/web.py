@@ -27,6 +27,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlparse
 
 from .. import __version__, config
+from ..security.network import HostNotAllowed, check_host
 from .base import Risk, Tool, ToolError, ToolResult, truncate
 
 TEXT_TYPES = ("text/", "application/json", "application/xml", "application/xhtml")
@@ -39,6 +40,10 @@ def check_url(url: str) -> str:
         raise ToolError("only http:// and https:// URLs are allowed")
     if not parts.hostname:
         raise ToolError("URL has no host name")
+    try:
+        check_host(parts.hostname)               # before the DNS lookup: a lookup can leak data too
+    except HostNotAllowed as e:
+        raise ToolError(str(e)) from None
     try:
         infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
     except socket.gaierror:

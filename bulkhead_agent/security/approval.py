@@ -36,6 +36,7 @@ class Decision:
     approved: bool
     reason: str
     rule: str = ""
+    unattended: bool = False      # denied only because nobody was there to ask
 
 
 @dataclass
@@ -138,21 +139,24 @@ class Gate:
             return Decision(False, f"policy: {verdict.reason}", verdict.rule)
 
         escalated = (tainted and config.TAINT_ESCALATION and verdict.decision == "allow"
-                     and risk in self.policy.taint_escalate)
-        if verdict.decision == "allow" and not escalated:
+                     and risk in self.policy.taint_escalate and tool.name not in self.policy.taint_exempt)
+        must_ask = tool.always_ask               # set in code: a policy file can't turn it off
+        if verdict.decision == "allow" and not escalated and not must_ask:
             self.recent.append(now)
             return Decision(True, f"policy: {verdict.reason}", verdict.rule)
 
         reason = ("untrusted content was read this task, so risky calls need you" if escalated
-                  else verdict.reason)
+                  else "this always needs your approval" if must_ask else verdict.reason)
         # "allow for this task" grants don't survive untrusted input for risky tools
-        if tool.name in self.grants and not (tainted and risk in self.policy.taint_escalate):
+        if tool.name in self.grants and not must_ask and not (tainted and risk in self.policy.taint_escalate):
             self.recent.append(now)
             return Decision(True, "allowed for this task by user", "grant")
         rule = "taint" if escalated else verdict.rule
         if not interactive:
-            return Decision(False, f"needs approval, but nobody is here to approve ({reason})", rule)
+            return Decision(False, f"needs approval, but nobody is here to approve ({reason})", rule, unattended=True)
         answer = self.approver.ask(ApprovalRequest(tool.name, risk, tool.describe(args), reason, tainted))
+        if answer == "task" and must_ask:
+            answer = "once"
         if answer == "task":
             self.grants.add(tool.name)
         if answer in ("once", "task"):

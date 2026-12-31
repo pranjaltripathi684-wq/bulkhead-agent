@@ -12,6 +12,7 @@ import importlib
 import inspect
 import pkgutil
 
+from .. import config
 from .base import Tool
 
 SKIP_MODULES = {"base", "registry", "mcp_client"}
@@ -27,6 +28,10 @@ class ToolRegistry:
     def add(self, tool: Tool):
         if not tool.name:
             raise ValueError(f"{type(tool).__name__} has no name")
+        if config.ALLOWED_TOOLS is not None and tool.name not in config.ALLOWED_TOOLS:
+            return                               # a locked profile: this tool doesn't exist here
+        if tool.profile and tool.profile != config.PROFILE:
+            return                               # e.g. the OctoHall tools, next to your real files
         if tool.name in self._tools:
             raise ValueError(f"two tools are called '{tool.name}'")
         self._tools[tool.name] = tool
@@ -58,7 +63,7 @@ class ToolRegistry:
                 if (inspect.isclass(obj) and issubclass(obj, Tool) and obj is not Tool
                         and not inspect.isabstract(obj) and obj.__module__ == module.__name__):
                     reg.add(obj())
-        if include_mcp:
+        if include_mcp and config.MCP_ENABLED:
             from .mcp_client import load_mcp_tools
             tools, warnings = load_mcp_tools()
             for t in tools:

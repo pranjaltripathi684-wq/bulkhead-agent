@@ -15,6 +15,8 @@ The `bulkhead-agent` command.
     bulkhead-agent config show|set|unset        saved settings (~/.bulkhead-agent/settings.json)
     bulkhead-agent eval                         test the real model on your machine and record the results
     bulkhead-agent redteam                      attack yourself and write docs/redteam-report.md
+    bulkhead-agent octohall checkin|queue|approve|...   the OctoHall connector (docs/octohall.md)
+    bulkhead-agent --profile NAME <command>     a separate agent: own workspace, audit log, memory, settings
 
 `python main.py "goal"` still works and means `bulkhead-agent run "goal"`.
 """
@@ -89,8 +91,9 @@ def make_agent(registry, approver=None, scope=None, **kw):
 
 
 def header(box, registry):
-    console.print(f"[dim]Bulkhead-agent {__version__} | model {config.MODEL} | sandbox {box.name} | {len(registry)} tools"
-                  f" | scope {config.DEFAULT_SCOPE} | workspace {config.WORKSPACE}[/dim]")
+    profile = f"profile {config.PROFILE} | " if config.PROFILE else ""
+    console.print(f"[dim]Bulkhead-agent {__version__} | {profile}model {config.MODEL} | sandbox {box.name}"
+                  f" | {len(registry)} tools | scope {config.DEFAULT_SCOPE} | workspace {config.WORKSPACE}[/dim]")
 
 
 def show_result(result):
@@ -98,8 +101,9 @@ def show_result(result):
     console.print(Panel(esc(result.answer or "(the model gave no answer)"), title="Answer", border_style=style))
     ran = sum(1 for s in result.steps if s.approved)
     taint = " | read untrusted content" if result.tainted else ""
+    profile = f"--profile {config.PROFILE} " if config.PROFILE else ""     # each profile has its own history
     console.print(f"[dim]{ran} tool call(s) run, {len(result.steps) - ran} blocked{taint} | task {result.task_id} | "
-                  f"`bulkhead-agent history {result.task_id}` for details[/dim]")
+                  f"`bulkhead-agent {profile}history {result.task_id}` for details[/dim]")
 
 
 # ------------------------------------------------------------------ commands
@@ -478,7 +482,8 @@ def cmd_config(args):
             table.add_column(col, overflow="fold")
         for key, (attr, _kind, what) in config.SAVEABLE.items():
             env = config.ENV_VARS[key]
-            source = f"env {env}" if os.getenv(env) is not None else "saved" if key in saved else "default"
+            source = (f"env {env}" if os.getenv(env) is not None else "saved" if key in saved
+                      else "main settings" if key in config._INHERITED else "default")
             table.add_row(key, esc(str(getattr(config, attr))), source, what)
         console.print(table)
         return
@@ -682,12 +687,14 @@ def _gpu_line(line):
 
 # ------------------------------------------------------------------ parser
 COMMANDS = {"init", "run", "chat", "selftest", "tools", "stop", "audit", "policy", "memory", "history", "schedule",
-            "daemon", "mcp", "model", "config", "eval", "redteam", "dashboard", "tui", "voice"}
+            "daemon", "mcp", "model", "config", "eval", "redteam", "dashboard", "tui", "voice", "octohall"}
 
 
 def build_parser():
     p = argparse.ArgumentParser(prog="bulkhead-agent", description="Bulkhead-agent: a secure-by-design personal AI agent.")
     p.add_argument("--version", action="version", version=f"bulkhead-agent {__version__}")
+    p.add_argument("--profile", metavar="NAME", help="use a separate agent in ~/.bulkhead-agent/profiles/NAME "
+                                                      "(put it before the command); 'octohall' is locked down")
     sub = p.add_subparsers(dest="command", required=True)
 
     def agent_opts(sp):
@@ -772,7 +779,7 @@ def build_parser():
     sp.add_argument("--out", help="folder for the report (default: the repo's docs/, or ~/.bulkhead-agent/reports)")
     sp.set_defaults(func=cmd_redteam)
     sp = sub.add_parser("eval", help="test the real model on this machine and record the results")
-    sp.add_argument("--redteam", action="store_true", help="also run the 34 attacks with the real model (slow)")
+    sp.add_argument("--redteam", action="store_true", help="also run the red-team attacks with the real model (slow)")
     sp.add_argument("--only", help="comma list of check IDs, e.g. T2,S1")
     sp.add_argument("--out", help="folder for model-eval.md (default: the repo's docs/, or ~/.bulkhead-agent/reports)")
     sp.add_argument("--no-timeline", action="store_true", help="don't write the results into TIMELINE.md")
@@ -794,11 +801,34 @@ def build_parser():
     sp.add_argument("--seconds", type=int, default=6)
     agent_opts(sp)
     sp.set_defaults(func=cmd_voice)
+    from .integrations.octohall_cli import add_parser
+    add_parser(sub)
     return p
+
+
+def take_profile(argv):
+    """Apply a leading `--profile NAME` (it must come before the command) and return the other arguments."""
+    name = None
+    if argv and argv[0] == "--profile":
+        if len(argv) < 2:
+            raise ValueError("--profile needs a name")
+        name, argv = argv[1], argv[2:]
+    elif argv and argv[0].startswith("--profile="):
+        name, argv = argv[0].split("=", 1)[1], argv[1:]
+    if argv and argv[0] == "octohall" and not (name or config.PROFILE):
+        name = "octohall"                          # these commands only exist in their own profile
+    if name is not None:
+        config.use_profile(name)
+    return argv
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        argv = take_profile(argv)
+    except ValueError as e:
+        console.print(f"[bold red]{esc(str(e))}[/bold red]")
+        sys.exit(1)
     if not argv:
         argv = ["chat"]
     elif argv[0] not in COMMANDS and not argv[0].startswith("-"):

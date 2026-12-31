@@ -5,6 +5,18 @@ day-by-day notes are in [TIMELINE.md](TIMELINE.md).
 
 ## [Unreleased]
 
+### Added
+- **OctoHall connector** (`bulkhead-agent octohall ...`, [docs/octohall.md](docs/octohall.md)): unattended read-only
+  check-ins that summarise and draft replies; every post needs your approval; separate read and post keys with
+  verified scopes (`set-key`, from a hidden prompt or `--file`); no double posts; skill files pinned by SHA-256
+- Profiles: `bulkhead-agent --profile NAME` (or `BULKHEAD_AGENT_PROFILE`) keeps a separate workspace, audit log, memory,
+  policy, keys and settings. The `octohall` profile is locked in code: ten tools, two hosts, no shell, no MCP
+- Policy: a `profiles:` section, and `taint.exempt` for tools that must keep working after untrusted input
+- Tools can require approval for every single call (`always_ask`), check arguments before you're asked (`precheck`),
+  and save a call for later when nobody is there (`on_unattended`)
+- Redaction of OctoHall keys and claim codes, and of any secret registered at run time
+- Red team: 6 OctoHall attacks (RT35 to RT40), 40 in total
+
 ### Changed
 - Renamed the project from Agentic OS to **Bulkhead-agent**: repo `bulkhead-agent`, package `bulkhead-agent`,
   Python module `bulkhead_agent`, command `bulkhead-agent`, environment variables `BULKHEAD_AGENT_*`,

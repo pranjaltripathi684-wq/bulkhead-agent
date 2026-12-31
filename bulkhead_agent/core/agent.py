@@ -246,6 +246,7 @@ class Agent:
         if args is not None:
             args = tool.coerce(args)
         problem = tool.validate(args) if args is not None else "arguments were not valid JSON"
+        problem = problem or tool.precheck(args)
         if problem:
             log_event("tool_call", task_id=task_id, step=step, tool=name, approved=False,
                       reason=f"invalid arguments: {problem}")
@@ -261,8 +262,9 @@ class Agent:
             self.say(f"[red]x {escape(name)}: {escape(decision.reason)}[/red]")
             log_event("tool_call", **base)
             self.record(task_id, step, name, summary, False, None, decision.reason)
+            note = tool.on_unattended(args) if decision.unattended else ""
             self.emit("tool_result", tool=name, approved=False, reason=decision.reason)
-            return (f"The tool call was NOT run ({decision.reason}). Do not repeat it. "
+            return (f"The tool call was NOT run ({decision.reason}). {note + ' ' if note else ''}Do not repeat it. "
                     "Try a different approach, or explain to the user what you need."), \
                 StepRecord(name, summary, False, decision.reason)
 

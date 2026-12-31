@@ -52,6 +52,7 @@ flowchart TD
 | `memory/` | SQLite memory with provenance and full-text search; context compaction |
 | `agents/` | Multi-agent team (supervisor, researcher, operator, reviewer); scheduler |
 | `interfaces/` | Textual TUI, FastAPI dashboard, voice |
+| `integrations/` | OctoHall connector: HTTP client, keys and drafts, outbound filter, scheduled check-in, skill pinning |
 | `redteam/` | Attack library, harness, report generator |
 | `evaluation.py` | `bulkhead-agent eval`: the real model on everyday tasks and safety checks, in a throwaway workspace |
 | `cli.py` | The `bulkhead-agent` command |
@@ -70,11 +71,12 @@ Everything the agent must not be able to change lives in `~/.bulkhead-agent/`. T
 | `~/.bulkhead-agent/schedule.json` | Scheduled jobs |
 | `~/.bulkhead-agent/settings.json` | Saved settings: model, context size, sandbox, scope... (mode 600) |
 | `~/.bulkhead-agent/reports/` | Reports when installed with pip/pipx (from a checkout they go to `docs/`) |
+| `~/.bulkhead-agent/profiles/<name>/` | The same files for a profile, plus its own `workspace/`; `octohall/` holds drafts and pinned skill files |
 | `~/bulkhead-agent-workspace/` | The only folder the agent's tools can see (`/workspace` in the sandbox) |
 
 ## Design choices
 
-- **Dependency injection everywhere.** The agent receives its model, approver, policy and tools as arguments. That's why 210+ tests run in seconds without Ollama, and why the TUI, dashboard, red-team harness and `bulkhead-agent eval` reuse the same loop.
+- **Dependency injection everywhere.** The agent receives its model, approver, policy and tools as arguments. That's why 312 tests run in seconds without Ollama, and why the TUI, dashboard, red-team harness and `bulkhead-agent eval` reuse the same loop.
 - **Defence in depth.** Every layer assumes the one before it failed. A Researcher agent has no `run_shell` tool *and* no `exec` scope. A shell command passes the policy *and* runs in the sandbox.
 - **Deny by default, explain everything.** An unmatched policy rule is a denial, and every decision in the audit log carries the rule that made it.
 - **Three kinds of testing.** Fake models make the tests deterministic; an always-fooled model gives the red team a worst case; `bulkhead-agent eval` measures the real model, since that's what you actually run.

@@ -24,7 +24,9 @@ def isolated(tmp_path, monkeypatch):
         "SCHEDULE_FILE": state / "schedule.json", "MCP_CONFIG": tmp_path / "no-mcp.json",
         "INTERACTIVE": True, "GUARD_HEURISTICS": True, "TAINT_ESCALATION": True, "REDACTION": True,
         "MEMORY_PROVENANCE": True, "MCP_PINNING": True, "MCP_TRUST_ON_FIRST_USE": True, "RATE_LIMIT_PER_MIN": 20,
-        "SETTINGS_FILE": state / "settings.json",
+        "SETTINGS_FILE": state / "settings.json", "BASE_STATE_DIR": state,
+        "PROFILE": "", "ALLOWED_TOOLS": None, "NET_ALLOW_HOSTS": None, "MCP_ENABLED": True,
+        "_SAVED": {}, "_INHERITED": {}, "DEFAULTS": dict(config.DEFAULTS),
         **config.DEFAULTS,                       # your saved settings (bulkhead-agent config set) never change test results
         "SANDBOX": "none",
     }.items():

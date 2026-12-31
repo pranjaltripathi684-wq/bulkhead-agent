@@ -49,6 +49,7 @@ class Policy:
     shell_deny: list = field(default_factory=list)       # compiled regexes
     shell_auto_allow: set = field(default_factory=set)
     taint_escalate: set = field(default_factory=lambda: {"write", "network", "exec"})
+    taint_exempt: set = field(default_factory=set)       # tools that taint escalation leaves alone
     source: str = "(built in)"
 
     # ------------------------------------------------------------- loading
@@ -67,10 +68,11 @@ class Policy:
 
     @classmethod
     def from_dict(cls, d: dict):
-        known = {"version", "risk_defaults", "tools", "paths", "network", "shell", "taint"}
+        known = {"version", "risk_defaults", "tools", "paths", "network", "shell", "taint", "profiles"}
         unknown = set(d) - known
         if unknown:
             raise PolicyError(f"unknown top-level key(s): {', '.join(sorted(unknown))}")
+        d = _for_profile(d, config.PROFILE)
         defaults = d.get("risk_defaults") or {}
         for risk in RISKS:
             if defaults.get(risk) not in DECISIONS:
@@ -90,12 +92,14 @@ class Policy:
         escalate = set((d.get("taint") or {}).get("escalate", ["write", "network", "exec"]))
         if not escalate <= set(RISKS):
             raise PolicyError(f"taint.escalate may only list {RISKS}")
+        exempt = set((d.get("taint") or {}).get("exempt") or [])
         return cls(risk_defaults=dict(defaults), tools=dict(tools),
                    path_deny=list((d.get("paths") or {}).get("deny") or []),
                    allow_domains=[x.lower() for x in net.get("allow_domains") or []],
                    deny_domains=[x.lower() for x in net.get("deny_domains") or []],
                    unlisted=net.get("unlisted", "ask"), shell_deny=deny,
-                   shell_auto_allow=set(shell.get("auto_allow") or []), taint_escalate=escalate)
+                   shell_auto_allow=set(shell.get("auto_allow") or []), taint_escalate=escalate,
+                   taint_exempt=exempt)
 
     # ------------------------------------------------------------- evaluation
     def evaluate(self, tool, args: dict) -> Verdict:
@@ -198,7 +202,23 @@ class Policy:
         lines.append(f"blocked domains: {len(self.deny_domains)}; shell deny patterns: {len(self.shell_deny)}")
         lines.append(f"shell auto-allow: {', '.join(sorted(self.shell_auto_allow))}")
         lines.append(f"after untrusted input, always ask for: {', '.join(sorted(self.taint_escalate))}")
+        if self.taint_exempt:
+            lines.append(f"except: {', '.join(sorted(self.taint_exempt))}")
         return "\n".join(lines)
+
+
+def _for_profile(d: dict, profile: str) -> dict:
+    """Lay the section `profiles: <name>:` over the main rules. Inside a section, the profile's keys win."""
+    profiles = d.get("profiles") or {}
+    allowed = {"risk_defaults", "tools", "network", "taint"}
+    for name, rules in profiles.items():
+        bad = set(rules or {}) - allowed
+        if bad:
+            raise PolicyError(f"profiles.{name}: unknown key(s) {', '.join(sorted(bad))}")
+    merged = {k: v for k, v in d.items() if k != "profiles"}
+    for section, rules in (profiles.get(profile) or {}).items():
+        merged[section] = {**(merged.get(section) or {}), **(rules or {})}
+    return merged
 
 
 def _domain_match(host: str, patterns) -> bool:
