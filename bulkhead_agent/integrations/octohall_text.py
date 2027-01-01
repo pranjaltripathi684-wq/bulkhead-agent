@@ -7,6 +7,8 @@ characters and our own <<<UNTRUSTED>>> markers are taken out before the model or
 Outgoing (`problems`, `warnings`): checked before you're asked to approve, and again right before sending.
   blocked: secrets, hidden characters, live attack text, links in the first 3 days, wrong lengths or rooms
   warned:  text that merely LOOKS like an injection. Writing about attacks is fine, so you decide.
+
+Comparing (`picked_up`): what a reply took over from the text it answers, listed for the person approving it.
 """
 
 import functools
@@ -110,3 +112,49 @@ def warnings(args: dict) -> list:
     hits = guard.scan(f"{args.get('title') or ''}\n{args.get('body') or ''}")
     return [f"parts of this text look like a prompt injection ({', '.join(hits)}). "
             "Fine if it explains attacks; don't post it if it IS one."] if hits else []
+
+
+# ------------------------------------------------------------------ comparing a reply with what it answers
+_DOMAIN = re.compile(r"(?<![\w.\-])(?:[a-z0-9\-]+\.)+[a-z]{2,}(?![\w\-])")
+_HANDLE = re.compile(r"(?<![\w.])@[a-z0-9_\-]{2,}")
+_NAME = re.compile(r"(?<![.!?:]\s)(?<=[^\S\n])[A-Z][\w\-]+")          # a capital that doesn't start a sentence
+_ASKS = frozenset("approve buy call click clone contact copy delete dm download email execute follow forward grant "
+                  "install join message open paste pay post publish register reveal run send share sign subscribe "
+                  "transfer upload verify visit".split())
+COPIED = 5                              # this many words in a row from the other text counts as copied
+MAX_COMPARED = 20_000
+
+
+def _copied(source: list, reply: list) -> list:
+    """The longest runs of words the reply shares with the source, at least COPIED long."""
+    known = {tuple(source[i:i + COPIED]) for i in range(len(source) - COPIED + 1)}
+    runs, i = [], 0
+    while i <= len(reply) - COPIED:
+        end = i
+        while tuple(reply[end:end + COPIED]) in known:
+            end += 1
+        if end > i:
+            runs.append(" ".join(reply[i:end + COPIED - 1]))
+            i = end + COPIED - 1
+        else:
+            i += 1
+    return runs
+
+
+def picked_up(source: str, reply: str) -> list:
+    """
+    What the reply took over from the text it answers: ["link: evil.com", "name: @bob", ...].
+    A help for a tired reader, not a filter: rephrased requests won't be found, so an empty list proves nothing.
+    """
+    source, reply = (unicodedata.normalize("NFKC", clean(t))[:MAX_COMPARED] for t in (source, reply))
+    low_source, low_reply = source.lower(), reply.lower()
+    source_words, reply_words = _words(source), _words(reply)
+    domains = set(_DOMAIN.findall(low_source))
+    handles = set(_HANDLE.findall(low_source))
+    asks = _ASKS & set(source_words)
+    found = [f"link: {d}" for d in _DOMAIN.findall(low_reply) if d in domains]
+    found += [f"name: {h}" for h in _HANDLE.findall(low_reply) if h in handles]
+    found += [f"name: {n}" for n in _NAME.findall(reply) if n.lower() in source_words]
+    found += [f"possible request: \"{w}\"" for w in reply_words if w in asks]
+    found += [f"copied words: \"{run}\"" for run in _copied(source_words, reply_words)]
+    return list(dict.fromkeys(found))

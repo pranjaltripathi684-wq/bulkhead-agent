@@ -62,3 +62,17 @@ def test_audit_panel_shows_chain_status(ws):
             app.refresh_side()
             return str(app.query_one("#status").render())
     assert "intact" in run(scenario())
+
+
+def test_a_long_approval_scrolls_and_keeps_its_buttons_on_screen():
+    from bulkhead_agent.security.approval import ApprovalRequest
+    from textual.app import App
+
+    async def scenario():
+        app = App()
+        async with app.run_test(size=(100, 30)) as pilot:
+            await app.push_screen(ApprovalScreen(ApprovalRequest("octohall_reply", "network", "line\n" * 300, "r", True)))
+            await pilot.pause()
+            assert app.screen.query_one("#details").max_scroll_y > 0
+            assert app.screen.query_one("#deny").region.bottom <= 30
+    asyncio.run(scenario())

@@ -154,7 +154,9 @@ class Gate:
         rule = "taint" if escalated else verdict.rule
         if not interactive:
             return Decision(False, f"needs approval, but nobody is here to approve ({reason})", rule, unattended=True)
-        answer = self.approver.ask(ApprovalRequest(tool.name, risk, tool.describe(args), reason, tainted))
+        context = tool.approval_context(args)
+        summary = f"{context}\n\n{tool.describe(args)}" if context else tool.describe(args)
+        answer = self.approver.ask(ApprovalRequest(tool.name, risk, summary, reason, tainted))
         if answer == "task" and must_ask:
             answer = "once"
         if answer == "task":
